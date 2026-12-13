@@ -25,11 +25,9 @@ def test_parse_listing_with_and_without_slash():
     assert licsar.parse_listing(LISTING, r"\d{8}_\d{8}") == ["20190106_20190112", "20190106_20190118"]
 
 
-def test_parse_baselines_and_metadata():
+def test_parse_baselines():
     bl = licsar.parse_baselines("20210419 20141023 10 -2370\n20210419 20141104 27 -2358\n")
     assert bl == {"20141023": 10.0, "20141104": 27.0}
-    md = licsar.parse_metadata("master=20210419\navg_incidence_angle=39.6507\n")
-    assert md["avg_incidence_angle"] == "39.6507"
 
 
 def test_frame_url():

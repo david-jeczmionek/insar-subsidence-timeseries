@@ -96,18 +96,22 @@ def velocity_map(cfg, fm, maps, ref_key, out):
 
 def uncertainty_maps(cfg, fm, maps, ref_key, out):
     fig, axes = plt.subplots(2, 2, figsize=(11.5, 10), constrained_layout=True)
+    ratio_norm = TwoSlopeNorm(vmin=0.5, vcenter=1.0, vmax=2.0)
     specs = [
-        (axes[0, 0], maps["v_los_sigma_boot"], CMAP_BLUE, (0, 15), "Velocity sigma, block bootstrap [mm/yr]", "sigma(v) LOS [mm/yr]"),
-        (axes[0, 1], maps["v_los_sigma_boot"] / maps["v_los_sigma_formal"], CMAP_BLUE, (1, 6), "Bootstrap / formal sigma ratio", "ratio [-]"),
-        (axes[1, 0], maps["seasonal_amp"], CMAP_ORANGE, (0, 20), "Seasonal amplitude sqrt(A^2+B^2) [mm]", "Amplitude LOS [mm]"),
-        (axes[1, 1], maps["r2"], CMAP_BLUE, (0, 1), "Model R^2 (weighted)", "R^2 [-]"),
+        (axes[0, 0], maps["v_los_sigma_boot"], dict(cmap=CMAP_BLUE, vmin=0, vmax=15), "max",
+         "Velocity sigma, block bootstrap [mm/yr]", "sigma(v) LOS [mm/yr]"),
+        (axes[0, 1], maps["v_los_sigma_boot"] / maps["v_los_sigma_formal"], dict(cmap=CMAP_DIV, norm=ratio_norm), "both",
+         "Bootstrap / formal sigma ratio (blue: bootstrap larger)", "ratio [-]"),
+        (axes[1, 0], maps["seasonal_amp"], dict(cmap=CMAP_ORANGE, vmin=0, vmax=20), "max",
+         "Seasonal amplitude sqrt(A^2+B^2) [mm]", "Amplitude LOS [mm]"),
+        (axes[1, 1], maps["r2"], dict(cmap=CMAP_BLUE, vmin=0, vmax=1), "neither", "Model R^2 (weighted)", "R^2 [-]"),
     ]
-    for ax, arr, cmap, (lo, hi), title, cl in specs:
+    for ax, arr, style, extend, title, cl in specs:
         _map_axes(ax, cfg, fm)
-        im = _overlay(ax, cfg, fm, arr, cmap=cmap, vmin=lo, vmax=hi)
+        im = _overlay(ax, cfg, fm, arr, **style)
         _mark_sites(ax, cfg, ref_key, labels=False)
         ax.set_title(title)
-        cb = fig.colorbar(im, ax=ax, shrink=0.85, extend="max")
+        cb = fig.colorbar(im, ax=ax, shrink=0.85, extend=extend)
         cb.set_label(cl)
     fig.suptitle("Uncertainty and model diagnostics per pixel (LOS)")
     fig.savefig(out)
@@ -141,7 +145,8 @@ def point_series(cfg, out):
         ax.plot(_dec_to_dt([float(r["t"]) for r in s]), [float(r["disp_los_mm"]) for r in s], ".", color="black", ms=3.5, label="SBAS epochs")
         ax.plot(tb, [float(r["fit_mm"]) for r in b], color=ORANGE, lw=1.6, label="linear + seasonal fit")
         p = pts[k]
-        ax.set_title(f"{p['label']}: v_LOS = {float(p['v_los']):.1f} +/- {1.96 * float(p['v_los_sigma_boot']):.1f} mm/yr (95 %), "
+        sig = max(float(p["v_los_sigma_formal"]), float(p["v_los_sigma_boot"]))
+        ax.set_title(f"{p['label']}: v_LOS = {float(p['v_los']):.1f} +/- {1.96 * sig:.1f} mm/yr (95 %, noise only), "
                      f"vertical approx. {float(p['v_vert']):.0f} mm/yr", fontsize=10)
         ax.set_ylabel("LOS disp. [mm]")
         ax.grid(alpha=0.3)
@@ -175,7 +180,7 @@ def network_graph(cfg, ts, out):
         rows = list(csv.DictReader(fh))
     dropped = set(str(x) for x in ts["dropped_loop"])
     used = set(str(x) for x in ts["pairs"])
-    fig, ax = plt.subplots(figsize=(11, 4.8), constrained_layout=True)
+    fig, ax = plt.subplots(figsize=(11, 5.2), constrained_layout=True)
 
     def xy(p):
         a, b = parse_pair(p)
@@ -207,7 +212,7 @@ def network_graph(cfg, ts, out):
     ax.set_xlabel("Acquisition date")
     ax.set_ylabel("Perpendicular baseline [m]")
     ax.set_title(f"Small-baseline network used for the inversion ({n_c} candidate pairs rejected for AOI coverage not shown)")
-    ax.legend(loc="upper left", fontsize=8, ncol=2)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.13), fontsize=8, ncol=4, frameon=False)
     ax.grid(alpha=0.3)
     fig.savefig(out)
     plt.close(fig)

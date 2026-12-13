@@ -50,11 +50,6 @@ def list_pairs(frame: str) -> list[str]:
     return parse_listing(html, r"\d{8}_\d{8}")
 
 
-def list_epochs(frame: str) -> list[str]:
-    html = http_get(f"{frame_url(frame)}/epochs/").decode("utf-8", "replace")
-    return parse_listing(html, r"\d{8}")
-
-
 def normalise(url: str) -> str:
     """data.ceda.ac.uk answers with a redirect to dap.ceda.ac.uk; go there directly."""
     return url.replace("https://data.ceda.ac.uk/", "https://dap.ceda.ac.uk/")
@@ -91,7 +86,3 @@ def parse_baselines(text: str) -> dict[str, float]:
         if len(f) >= 3 and re.fullmatch(r"\d{8}", f[1]):
             out[f[1]] = float(f[2])
     return out
-
-
-def parse_metadata(text: str) -> dict[str, str]:
-    return dict(line.split("=", 1) for line in text.splitlines() if "=" in line)

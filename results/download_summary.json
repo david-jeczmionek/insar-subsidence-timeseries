@@ -23,7 +23,6 @@
   "block_bytes_interferograms": 817285466,
   "block_bytes_gacos": 270357503,
   "block_bytes_metadata": 17689510,
-  "local_bytes_all_runs": 412142679,
-  "minutes_this_call": 0.7,
+  "local_bytes_crops": 342550130,
   "note": "block_bytes = compressed sizes of the TIFF blocks read (GDAL BLOCK_SIZE); excludes headers"
 }

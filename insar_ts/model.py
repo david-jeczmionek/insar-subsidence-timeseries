@@ -6,11 +6,12 @@ operator is computed once and applied to the whole stack as a matrix product.
 Two uncertainty estimates for the velocity:
 
 * formal: (X^T W X)^-1 scaled by the weighted residual variance of each pixel.
-  This assumes residuals are independent, which they are not (atmosphere and
-  unmodelled motion are correlated in time), so it is too optimistic.
-* moving-block bootstrap of standardised residuals (Kunsch 1989): blocks of
-  consecutive epochs are resampled, which keeps short-range temporal
-  correlation in each replicate.
+  This assumes independent residuals; where they are correlated in time
+  (unmodelled motion, slowly varying atmosphere) it is too optimistic.
+* block bootstrap of standardised residuals (circular variant of the
+  moving-block bootstrap, Kunsch 1989): blocks of consecutive epochs, wrapped
+  around the end of the series, are resampled, which keeps temporal
+  correlation shorter than a block in each replicate.
 """
 
 from __future__ import annotations

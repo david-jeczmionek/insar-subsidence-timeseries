@@ -9,7 +9,7 @@ from __future__ import annotations
 import csv
 import json
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -37,7 +37,7 @@ def _json_default(o):
 
 
 def _round(x, nd=2):
-    return None if x is None or not np.isfinite(x) else round(float(x), nd)
+    return None if x is None or not np.isfinite(x) else round(float(x), nd) + 0.0  # + 0.0 turns -0.0 into 0.0
 
 
 def in_period(cfg: Config, pair: str) -> bool:
@@ -82,7 +82,6 @@ def fetch(cfg: Config, workers: int = 4, skip_gacos: bool = False) -> None:
     """
     from .download import download_gacos, download_metadata, download_pairs
 
-    t0 = time.time()
     d = cfg.data_dir
     d.mkdir(parents=True, exist_ok=True)
     grid = download_metadata(cfg.frame, cfg.bbox, d)
@@ -132,7 +131,7 @@ def fetch(cfg: Config, workers: int = 4, skip_gacos: bool = False) -> None:
         w.writerows(rows)
 
     def summary(gmeta: list[dict]) -> None:
-        local = sum(f.stat().st_size for f in d.rglob("*") if f.is_file())
+        crops = [d / "frame_meta.npz", *(d / "ifg" / f"{p}.npz" for p in metas), *(d / "gacos" / f"{e}.npz" for e in epochs)]
         _write_json(
             cfg.results_dir / "download_summary.json",
             {
@@ -152,8 +151,7 @@ def fetch(cfg: Config, workers: int = 4, skip_gacos: bool = False) -> None:
                 "block_bytes_interferograms": sum(m.get("bytes", 0) for m in metas.values()),
                 "block_bytes_gacos": sum(m.get("bytes", 0) for m in gmeta),
                 "block_bytes_metadata": meta_info.get("bytes"),
-                "local_bytes_all_runs": local,
-                "minutes_this_call": round((time.time() - t0) / 60, 1),
+                "local_bytes_crops": sum(f.stat().st_size for f in crops if f.exists()),
                 "note": "block_bytes = compressed sizes of the TIFF blocks read (GDAL BLOCK_SIZE); excludes headers",
             },
         )
@@ -170,7 +168,6 @@ class RunSpec:
     reference: str
     gacos: bool = True
     network: str = "full"  # full | short_only | no_6day
-    extra: dict = field(default_factory=dict)
 
 
 def selected_network(cfg: Config, variant: str = "full") -> Network:
@@ -246,9 +243,12 @@ def process(cfg: Config, spec: RunSpec) -> dict:
 
     # 3. GACOS: phase = 4 pi / lambda * (range_secondary - range_primary) in LiCSAR's
     # convention, so the tropospheric part is sltd_secondary - sltd_primary.
+    # Sign check: in pairs of <= 12 days deformation is small (under 2 rad), so the
+    # regression slope of the phase on the predicted delay difference should be
+    # positive (near +1 if GACOS is accurate, negative if the sign were wrong).
     if spec.gacos:
         g = load_gacos(cfg, net)
-        std_before, std_after, applied = [], [], np.zeros(net.n_pairs, bool)
+        std_before, std_after, slopes, applied = [], [], [], np.zeros(net.n_pairs, bool)
         for k, (i, j) in enumerate(net.pairs):
             e1, e2 = f"{net.epochs[i]:%Y%m%d}", f"{net.epochs[j]:%Y%m%d}"
             if e1 in g and e2 in g:
@@ -261,6 +261,9 @@ def process(cfg: Config, spec: RunSpec) -> dict:
                     ra = np.nanmedian(after[ref.ravel()])
                     std_before.append(float(np.std(before[ok] - rb)))
                     std_after.append(float(np.std(after[ok] - ra)))
+                    if net.dt_days[k] <= 12:
+                        x = corr.ravel()[ok] - corr.ravel()[ok].mean()
+                        slopes.append(float(np.dot(x, before[ok] - before[ok].mean()) / np.dot(x, x)))
                     unw[k] -= corr
                     applied[k] = True
         sb, sa = np.array(std_before), np.array(std_after)
@@ -268,6 +271,9 @@ def process(cfg: Config, spec: RunSpec) -> dict:
         stats["gacos_std_reduced_fraction"] = _round(np.mean(sa < sb), 3)
         stats["gacos_median_std_before_rad"] = _round(np.median(sb), 3)
         stats["gacos_median_std_after_rad"] = _round(np.median(sa), 3)
+        stats["gacos_sign_check_pairs_le_12d"] = len(slopes)
+        stats["gacos_sign_check_median_slope"] = _round(np.median(slopes), 3) if slopes else None
+        stats["gacos_sign_check_fraction_positive"] = _round(np.mean(np.array(slopes) > 0), 3) if slopes else None
         np.savez_compressed(run_dir / "gacos_std.npz", before=sb, after=sa, applied=applied)
 
     med, frac = ref_values(unw)
@@ -413,8 +419,8 @@ def fit_run(cfg: Config, spec: RunSpec, save_points: bool = False) -> dict:
         "v_vert_mm_yr_p1": _round(np.percentile(vv, 1), 1),
         "v_vert_mm_yr_p0.1": _round(np.percentile(vv, 0.1), 1),
         "v_vert_mm_yr_min": _round(vv.min(), 1),
-        "area_km2_v_vert_below_-100": _round(np.sum(vv < -100) * _pixel_area_km2(lat, H), 1),
-        "area_km2_v_vert_below_-200": _round(np.sum(vv < -200) * _pixel_area_km2(lat, H), 1),
+        "area_km2_v_vert_below_-100": _round(np.sum(vv < -100) * _pixel_area_km2(lat), 1),
+        "area_km2_v_vert_below_-200": _round(np.sum(vv < -200) * _pixel_area_km2(lat), 1),
         "sigma_formal_median": _round(np.median(maps["v_los_sigma_formal"][good]), 2),
         "sigma_boot_median": _round(np.median(maps["v_los_sigma_boot"][good]), 2),
         "sigma_boot_over_formal_median": _round(np.median(ratio), 2),
@@ -462,7 +468,7 @@ def _bootstrap_diagnostics(t, D, w, step, seed, n_sample=5000) -> dict:
     return {"pixels_sampled": int(len(cols)), "residual_acf_by_lag_epochs": acf, "median_boot_over_formal_by_block_epochs": ratio}
 
 
-def _pixel_area_km2(lat: np.ndarray, H: int) -> float:
+def _pixel_area_km2(lat: np.ndarray) -> float:
     return (0.001 * 111.32 * np.cos(np.radians(np.mean(lat)))) * (0.001 * 110.54)
 
 

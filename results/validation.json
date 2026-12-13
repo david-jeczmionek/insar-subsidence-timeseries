@@ -3,19 +3,20 @@
     "cigna_tapete_2021": {
       "citation": "Cigna, F. & Tapete, D. (2021). Present-day land subsidence rates, surface faulting hazard and risk in Mexico City with 2014-2020 Sentinel-1 IW InSAR. Remote Sensing of Environment 253, 112161. doi:10.1016/j.rse.2020.112161",
       "period": "2014-2020",
-      "data": "Sentinel-1 IW, >300 scenes, ascending + descending, P-SBAS, 3D decomposition (vertical V_U)",
+      "data": "Sentinel-1 IW, >300 scenes, parallel SBAS, 3D deformation field (vertical V_U and east-west)",
       "values": {
         "peak_nezahualcoyotl": -387.0,
         "peak_gam_venustiano_carranza": -320.0,
         "peak_iztapalapa": -391.0,
         "cathedral_up_to": -88.0,
-        "east_west_within_bowls_up_to_abs": 50.0
+        "east_west_within_bowls_up_to_abs": 50.0,
+        "nezahualcoyotl_2019_2020_mm_per_month": -30.0
       }
     },
     "chaussard_2014": {
       "citation": "Chaussard, E., Wdowinski, S., Cabral-Cano, E. & Amelung, F. (2014). Land subsidence in central Mexico detected by ALOS InSAR time-series. Remote Sensing of Environment 140, 94-106. doi:10.1016/j.rse.2013.08.038",
       "period": "2007-2011",
-      "data": "ALOS PALSAR (L-band) track 186, SBAS, LOS/cos(34.3 deg)",
+      "data": "ALOS PALSAR (L-band) ascending, SBAS, vertical = LOS / cos(34.3 deg)",
       "values": {
         "mexico_city_linear_vertical_over": -300.0,
         "precision": 10.0
@@ -31,19 +32,22 @@
         "min_raw": -320.7,
         "min_median5x5": -316.1,
         "p1": -294.2,
-        "pixels": 2343
+        "pixels": 2351,
+        "valid_fraction_in_disc": 0.967
       },
       "venustiano_carranza_airport": {
         "min_raw": -296.6,
         "min_median5x5": -293.1,
         "p1": -287.7,
-        "pixels": 1654
+        "pixels": 1663,
+        "valid_fraction_in_disc": 0.982
       },
       "iztapalapa": {
         "min_raw": -252.6,
-        "min_median5x5": -228.4,
-        "p1": -223.6,
-        "pixels": 3140
+        "min_median5x5": -227.5,
+        "p1": -224.0,
+        "pixels": 3163,
+        "valid_fraction_in_disc": 0.956
       }
     },
     "points": {
@@ -63,6 +67,29 @@
         "v_vert": -5.73,
         "v_vert_sigma_boot": 2.25
       }
+    },
+    "areas_short_only": {
+      "nezahualcoyotl": {
+        "min_raw": -322.0,
+        "min_median5x5": -320.5,
+        "p1": -314.3,
+        "pixels": 2354,
+        "valid_fraction_in_disc": 0.969
+      },
+      "venustiano_carranza_airport": {
+        "min_raw": -297.6,
+        "min_median5x5": -296.9,
+        "p1": -291.4,
+        "pixels": 1676,
+        "valid_fraction_in_disc": 0.989
+      },
+      "iztapalapa": {
+        "min_raw": -256.3,
+        "min_median5x5": -247.1,
+        "p1": -233.3,
+        "pixels": 3188,
+        "valid_fraction_in_disc": 0.963
+      }
     }
   },
   "comparison": [
@@ -70,19 +97,22 @@
       "quantity": "Peak, Nezahualcoyotl",
       "cigna_tapete_2021_mm_yr": -387.0,
       "this_study_mm_yr": -316.1,
-      "difference": 70.9
+      "difference": 70.9,
+      "this_study_short_only_mm_yr": -320.5
     },
     {
       "quantity": "Peak, G.A. Madero / V. Carranza (airport area)",
       "cigna_tapete_2021_mm_yr": -320.0,
       "this_study_mm_yr": -293.1,
-      "difference": 26.9
+      "difference": 26.9,
+      "this_study_short_only_mm_yr": -296.9
     },
     {
       "quantity": "Peak, Iztapalapa",
       "cigna_tapete_2021_mm_yr": -391.0,
-      "this_study_mm_yr": -228.4,
-      "difference": 162.6
+      "this_study_mm_yr": -227.5,
+      "difference": 163.5,
+      "this_study_short_only_mm_yr": -247.1
     },
     {
       "quantity": "Cathedral (historic centre)",
@@ -90,5 +120,47 @@
       "this_study_mm_yr": -88.59,
       "difference": -0.6
     }
-  ]
+  ],
+  "annual_pair_cycle_check": {
+    "run": "primary",
+    "reference_run": "short_only",
+    "fringe_mm": 27.73,
+    "annual_pairs_compared": 19,
+    "fast_class": "v_los(short_only) < -150.0 mm/yr",
+    "slow_class": "|v_los(short_only)| < 20 mm/yr",
+    "classes": {
+      "fast": {
+        "pixels": 11328,
+        "pixel_pair_values": 102264,
+        "median_valid_annual_pairs_per_pixel": 8.0,
+        "median_residual_fringes": 0.986,
+        "fraction_by_nearest_whole_fringe": {
+          "-2": 0.0,
+          "-1": 0.003,
+          "0": 0.181,
+          "1": 0.431,
+          "2": 0.337,
+          "3": 0.03
+        },
+        "fraction_within_quarter_fringe_of_whole": 0.884,
+        "v_los_run_minus_reference_run_median": 18.5
+      },
+      "slow": {
+        "pixels": 92544,
+        "pixel_pair_values": 1424560,
+        "median_valid_annual_pairs_per_pixel": 19.0,
+        "median_residual_fringes": 0.018,
+        "fraction_by_nearest_whole_fringe": {
+          "-2": 0.0,
+          "-1": 0.034,
+          "0": 0.962,
+          "1": 0.004,
+          "2": 0.0,
+          "3": 0.0
+        },
+        "fraction_within_quarter_fringe_of_whole": 0.94,
+        "v_los_run_minus_reference_run_median": 0.0
+      }
+    }
+  }
 }

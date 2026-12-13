@@ -9,6 +9,9 @@
   "gacos_std_reduced_fraction": 0.551,
   "gacos_median_std_before_rad": 3.891,
   "gacos_median_std_after_rad": 3.815,
+  "gacos_sign_check_pairs_le_12d": 142,
+  "gacos_sign_check_median_slope": 0.56,
+  "gacos_sign_check_fraction_positive": 0.817,
   "pairs_dropped_reference": 0,
   "pairs_dropped_loop": 13,
   "loops_pass1": 270,
@@ -33,5 +36,5 @@
   "pixels_inverted": 145202,
   "pixels_with_gaps": 9782,
   "median_ifg_misfit_mm": 0.69,
-  "minutes": 0.4
+  "minutes": 0.6
 }
