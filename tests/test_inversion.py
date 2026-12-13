@@ -10,7 +10,7 @@ def test_noise_free_inversion_exact():
     s = make_stack(make_epochs(date(2019, 1, 1), 60), n_pix=50, noise_mm=0.0)
     res = invert_nsbas(s.disp, s.net)
     np.testing.assert_allclose(res.cum, s.cum_true, atol=1e-6)
-    assert np.all(res.n_gap == 0)
+    assert np.all(res.n_gap == 0) and np.all(res.gap_days == 0)
 
 
 def test_missing_pixels_per_ifg():
@@ -34,6 +34,7 @@ def test_gap_bridged_by_temporal_constraint():
     disp = np.array([lin[j] - lin[i] for i, j in s.net.pairs])
     res = invert_nsbas(disp, s.net, gamma=1e-4)
     assert np.all(res.n_gap == 1)
+    assert np.all(res.gap_days == (s.net.epochs[41] - s.net.epochs[40]).days)  # one 6-day increment bridged
     np.testing.assert_allclose(res.cum, lin, atol=1e-3)
     np.testing.assert_allclose(res.constraint_velocity, s.velocity, rtol=1e-6)
 

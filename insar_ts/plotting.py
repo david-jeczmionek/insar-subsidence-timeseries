@@ -32,6 +32,12 @@ CMAP_BLUE = LinearSegmentedColormap.from_list("seqb", ["#f4f4f4", "#a9cbf3", BLU
 CMAP_ORANGE = LinearSegmentedColormap.from_list("seqo", ["#f4f4f4", "#fbd2b6", ORANGE, "#5c1f00"])
 
 LABEL_OFFSETS = {"nezahualcoyotl": (8, -14), "airport": (8, 6), "centro": (-8, 8), "guadalupe": (8, 4)}
+NETWORK_LABEL = {"short_only": "6-48 d pairs", "full": "6-48 d + 1-year pairs", "no_6day": "12-48 d + 1-year pairs",
+                 "short_only_no_6day": "12-48 d pairs"}
+
+
+def _network_label(cfg: Config) -> str:
+    return NETWORK_LABEL[cfg.section("network")["primary"]]
 
 
 def _style():
@@ -89,7 +95,7 @@ def velocity_map(cfg, fm, maps, ref_key, out):
         cb = fig.colorbar(im, ax=ax, shrink=0.85, extend="both")
         cb.set_label("Velocity [mm/yr]")
     fig.suptitle(f"Mexico City ground motion {cfg.start:%Y-%m}..{cfg.end:%Y-%m}, Sentinel-1 ascending track 78 "
-                 f"(LiCSAR {cfg.frame}), reference: {cfg.references[ref_key].label}")
+                 f"(LiCSAR {cfg.frame})\nprimary run: {_network_label(cfg)}, reference: {cfg.references[ref_key].label}")
     fig.savefig(out)
     plt.close(fig)
 
@@ -113,7 +119,7 @@ def uncertainty_maps(cfg, fm, maps, ref_key, out):
         ax.set_title(title)
         cb = fig.colorbar(im, ax=ax, shrink=0.85, extend=extend)
         cb.set_label(cl)
-    fig.suptitle("Uncertainty and model diagnostics per pixel (LOS)")
+    fig.suptitle(f"Uncertainty and model diagnostics per pixel (LOS), primary run: {_network_label(cfg)}")
     fig.savefig(out)
     plt.close(fig)
 
@@ -152,7 +158,8 @@ def point_series(cfg, out):
         ax.grid(alpha=0.3)
     np.atleast_1d(axes)[0].legend(loc="lower left", fontsize=8, ncol=2)
     np.atleast_1d(axes)[-1].set_xlabel("Date")
-    fig.suptitle("Displacement time series at named points (median of pixels within 250 m, relative to first epoch)")
+    fig.suptitle(f"Displacement time series at named points (median of pixels within 250 m, relative to first epoch), "
+                 f"{_network_label(cfg)}")
     fig.savefig(out)
     plt.close(fig)
 
@@ -168,7 +175,8 @@ def histogram(cfg, maps, out):
     ax.axvline(0, color="black", lw=0.8)
     ax.set_xlabel("Vertical velocity (approx.) [mm/yr]")
     ax.set_ylabel("Pixels (0.001 deg) [count, log]")
-    ax.set_title(f"Distribution of vertical velocity, {v.size:,} pixels, {cfg.start:%Y-%m}..{cfg.end:%Y-%m}")
+    ax.set_title(f"Distribution of vertical velocity, primary run ({_network_label(cfg)}), {v.size:,} pixels, "
+                 f"{cfg.start:%Y-%m}..{cfg.end:%Y-%m}")
     ax.legend()
     fig.savefig(out)
     plt.close(fig)
@@ -186,7 +194,8 @@ def network_graph(cfg, ts, out):
         a, b = parse_pair(p)
         return [a, b], [bl.get(f"{a:%Y%m%d}", np.nan), bl.get(f"{b:%Y%m%d}", np.nan)]
 
-    n_s = n_l = n_d = n_c = 0
+    n_s = n_l = n_x = n_d = n_c = 0
+    unused_long = []
     for r in rows:
         p = r["pair"]
         x, y = xy(p)
@@ -203,16 +212,29 @@ def network_graph(cfg, ts, out):
         elif p in used:
             ax.plot(x, y, color=GREY, lw=0.6, zorder=1)
             n_s += 1
+        elif r["kind"] == "long":
+            ax.plot(x, y, color=BLUE, lw=0.6, ls=":", alpha=0.6, zorder=2)
+            unused_long.append(p)
+            n_x += 1
     eps = sorted({d for p in used for d in parse_pair(p)})
+    extra = sorted({d for p in unused_long for d in parse_pair(p)} - set(eps))
     ax.plot(eps, [bl.get(f"{e:%Y%m%d}", np.nan) for e in eps], "o", color="black", ms=3, zorder=4)
+    if extra:
+        ax.plot(extra, [bl.get(f"{e:%Y%m%d}", np.nan) for e in extra], "o", mfc="white", mec="black", ms=3.5, zorder=4)
     ax.plot([], [], color=GREY, label=f"short pairs, 6-48 d ({n_s})")
-    ax.plot([], [], color=BLUE, label=f"~1-year pairs ({n_l})")
+    if n_l:
+        ax.plot([], [], color=BLUE, label=f"~1-year pairs ({n_l})")
+    if n_x:
+        ax.plot([], [], color=BLUE, ls=":", label=f"~1-year pairs, sensitivity run only ({n_x})")
     ax.plot([], [], color=ORANGE, ls="--", label=f"dropped by loop closure ({n_d})")
     ax.plot([], [], "o", color="black", ms=3, label=f"epochs ({len(eps)})")
+    if extra:
+        ax.plot([], [], "o", mfc="white", mec="black", ms=3.5, label=f"epochs only in 1-year pairs ({len(extra)})")
     ax.set_xlabel("Acquisition date")
     ax.set_ylabel("Perpendicular baseline [m]")
-    ax.set_title(f"Small-baseline network used for the inversion ({n_c} candidate pairs rejected for AOI coverage not shown)")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.13), fontsize=8, ncol=4, frameon=False)
+    ax.set_title(f"Interferogram network of the primary run, {_network_label(cfg)} "
+                 f"({n_c} candidate pairs rejected for AOI coverage not shown)")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.13), fontsize=8, ncol=3, frameon=False)
     ax.grid(alpha=0.3)
     fig.savefig(out)
     plt.close(fig)
@@ -224,16 +246,19 @@ def loop_diagnostics(cfg, fm, run_ref, out):
     ax = axes[0]
     dt = z["loop_long_dt"]
     bias = z["loop_bias"]
-    for d in np.unique(dt):
+    shown = [d for d in np.unique(dt) if (dt == d).sum() >= 5]
+    for d in shown:
         sel = dt == d
         if sel.sum() >= 5:
             ax.plot(np.full(sel.sum(), d) + np.random.default_rng(0).uniform(-1, 1, sel.sum()), bias[sel], ".", color=BLUE, ms=3, alpha=0.6)
             ax.plot(d, np.median(bias[sel]), "_", color=ORANGE, ms=18, mew=2.5)
     ax.axhline(0, color="black", lw=0.8)
     ax.set_xscale("log")
-    ax.set_xlabel("Longest pair in loop [days]")
+    ax.set_xticks([float(d) for d in shown], [str(int(d)) for d in shown])
+    ax.minorticks_off()
+    ax.set_xlabel("Longest pair in loop [days, log scale]")
     ax.set_ylabel("Mean loop closure, |closure| < pi [rad]")
-    ax.set_title("Loop closure phase per loop (orange = median)")
+    ax.set_title(f"Loop closure phase per loop, primary run (orange = median, {len(bias)} loops)")
     ax.grid(alpha=0.3)
     ax = axes[1]
     _map_axes(ax, cfg, fm)
@@ -254,7 +279,7 @@ def sensitivity_plot(cfg, out):
     keys = list(cfg.points)
     fig, ax = plt.subplots(figsize=(10, 4.2), constrained_layout=True)
     width = 0.8 / len(rows)
-    palette = {"primary": ORANGE, "short_only": BLUE, "no_6day": "#0d3b73", "gacos_on": "black", "gacos_off": "black"}
+    palette = {"primary": ORANGE, "short_only": BLUE, "with_annual": BLUE, "no_6day": "#0d3b73", "gacos_on": "black", "gacos_off": "black"}
     greys = iter(["#c8c8c8", "#9a9a9a", "#6e6e6e"])
     colors = [palette.get(r["run"]) or next(greys) for r in rows]
     for i, r in enumerate(rows):
@@ -265,6 +290,38 @@ def sensitivity_plot(cfg, out):
     ax.set_ylabel("Vertical velocity [mm/yr]")
     ax.set_title("Velocity at named points under alternative reference, GACOS and network choices")
     ax.legend(fontsize=8, ncol=3)
+    ax.grid(alpha=0.3, axis="y")
+    fig.savefig(out)
+    plt.close(fig)
+
+
+def annual_residuals_plot(cfg, out):
+    import json
+
+    with open(cfg.results_dir / "annual_pair_residuals.csv") as fh:
+        rows = list(csv.DictReader(fh))
+    chk = json.loads((cfg.results_dir / "validation.json").read_text())["annual_pair_cycle_check"]
+    lo = np.array([float(r["bin_lo_fringes"]) for r in rows])
+    hi = np.array([float(r["bin_hi_fringes"]) for r in rows])
+    fig, ax = plt.subplots(figsize=(10, 4.4), constrained_layout=True)
+    styles = {"slow": (BLUE, "stable pixels, " + chk["slow_class"]), "fast": (ORANGE, "fast pixels, " + chk["fast_class"])}
+    for k, (col, lab) in styles.items():
+        if f"fraction_{k}" not in rows[0]:
+            continue
+        f = np.array([float(r[f"fraction_{k}"]) for r in rows])
+        c = chk["classes"][k]
+        ax.stairs(np.where(f > 0, f, np.nan), np.append(lo, hi[-1]), color=col, lw=1.6,
+                  label=f"{lab}: {c['pixels']:,} pixels, {c['pixel_pair_values']:,} values")
+    for n in range(-2, 4):
+        ax.axvline(n, color="black", lw=0.6, ls=":")
+    ax.set_yscale("log")
+    ax.set_ylim(1e-5, 1)
+    ax.set_xlim(lo[0], hi[-1])
+    ax.set_xlabel(f"1-year pair minus short-pair prediction [fringes, 1 fringe = {chk['fringe_mm']} mm LOS; "
+                  "positive = less subsidence in the 1-year pair]")
+    ax.set_ylabel("Fraction of values per 0.05-fringe bin")
+    ax.set_title(f"Residuals of {chk['annual_pairs_compared']} one-year interferograms against the short-pair-only time series")
+    ax.legend(loc="upper right", fontsize=8)
     ax.grid(alpha=0.3, axis="y")
     fig.savefig(out)
     plt.close(fig)
@@ -285,4 +342,6 @@ def make_all(cfg: Config) -> None:
     loop_diagnostics(cfg, fm, ref, cfg.figures_dir / "loop_closure.png")
     if (cfg.results_dir / "sensitivity.csv").exists():
         sensitivity_plot(cfg, cfg.figures_dir / "sensitivity.png")
+    if (cfg.results_dir / "annual_pair_residuals.csv").exists():
+        annual_residuals_plot(cfg, cfg.figures_dir / "annual_pair_residuals.png")
     print("figures written to", cfg.figures_dir)

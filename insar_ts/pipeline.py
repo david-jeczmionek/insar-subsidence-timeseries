@@ -162,23 +162,35 @@ def fetch(cfg: Config, workers: int = 4, skip_gacos: bool = False) -> None:
 
 
 # --------------------------------------------------------------------------- process
+NETWORK_VARIANTS = ("full", "short_only", "no_6day", "short_only_no_6day")
+
+
 @dataclass
 class RunSpec:
     name: str
     reference: str
     gacos: bool = True
-    network: str = "full"  # full | short_only | no_6day
+    network: str = "short_only"  # one of NETWORK_VARIANTS
+
+
+def network_rows(rows: list[dict], variant: str) -> list[dict]:
+    """Pairs of a network variant from the selected rows of ``network_pairs.csv``.
+
+    ``full`` = short pairs (6-48 d) + ~1-year pairs, ``short_only`` drops the
+    1-year pairs, ``*no_6day`` additionally drops the 6-day pairs.
+    """
+    if variant not in NETWORK_VARIANTS:
+        raise ValueError(variant)
+    if variant.startswith("short_only"):
+        rows = [r for r in rows if r["kind"] == "short"]
+    if variant.endswith("no_6day"):
+        rows = [r for r in rows if int(r["dt_days"]) > 6]
+    return rows
 
 
 def selected_network(cfg: Config, variant: str = "full") -> Network:
     with open(cfg.results_dir / "network_pairs.csv") as fh:
-        rows = [r for r in csv.DictReader(fh) if r["selected"] == "1"]
-    if variant == "short_only":
-        rows = [r for r in rows if r["kind"] == "short"]
-    elif variant == "no_6day":
-        rows = [r for r in rows if int(r["dt_days"]) > 6]
-    elif variant != "full":
-        raise ValueError(variant)
+        rows = network_rows([r for r in csv.DictReader(fh) if r["selected"] == "1"], variant)
     return Network.from_names([r["pair"] for r in rows], [r["kind"] for r in rows])
 
 
@@ -312,6 +324,9 @@ def process(cfg: Config, spec: RunSpec) -> dict:
         n_loop_err=res2.n_loop_err.reshape(H, W),
         n_loop_valid=res2.n_loop_valid.reshape(H, W),
     )
+    stats["loops_pass2"] = int(len(tri2))
+    stats["loop_rms_median_rad"] = _round(np.nanmedian(res2.loop_rms), 3) if len(tri2) else None
+    stats["loop_rms_p95_rad"] = _round(np.nanpercentile(res2.loop_rms, 95), 3) if len(tri2) else None
     stats["loop_bias_median_rad_by_long_leg_days"] = {
         str(int(d)): _round(np.median(res2.loop_bias[dt_loop == d]), 3) for d in np.unique(dt_loop) if (dt_loop == d).sum() >= 5
     }
@@ -327,6 +342,9 @@ def process(cfg: Config, spec: RunSpec) -> dict:
     stats["epochs_used"] = net2.n_epochs
     stats["network_components"] = len(net2.components())
     stats["network_gaps"] = net2.gaps().tolist()
+    stats["network_min_pairs_per_increment"] = int(net2.increment_matrix().sum(axis=0).min())
+    stats["first_epoch"] = f"{net2.epochs[0]:%Y-%m-%d}"
+    stats["last_epoch"] = f"{net2.epochs[-1]:%Y-%m-%d}"
 
     # 6. NSBAS inversion in LOS millimetres (positive towards the satellite)
     disp = -ph * cfg.mm_per_rad
@@ -335,6 +353,8 @@ def process(cfg: Config, spec: RunSpec) -> dict:
     good = np.isfinite(inv.cum).all(axis=0) & pix_ok
     stats["pixels_inverted"] = int(good.sum())
     stats["pixels_with_gaps"] = int((inv.n_gap[good] > 0).sum())
+    gapped = good & (inv.n_gap > 0)
+    stats["gap_days_median_where_gaps"] = _round(np.median(inv.gap_days[gapped]), 1) if gapped.any() else None
     stats["median_ifg_misfit_mm"] = _round(np.nanmedian(inv.resid_rms[good]), 2)
     cum = np.where(good[None], inv.cum, np.nan).astype(np.float32)
 
@@ -343,6 +363,7 @@ def process(cfg: Config, spec: RunSpec) -> dict:
         cum=cum.reshape(net2.n_epochs, H, W),
         epochs=np.array([f"{e:%Y%m%d}" for e in net2.epochs]),
         n_gap=inv.n_gap.reshape(H, W),
+        gap_days=inv.gap_days.reshape(H, W).astype(np.float32),
         resid_rms=inv.resid_rms.reshape(H, W).astype(np.float32),
         n_ifg=inv.n_ifg.reshape(H, W),
         coh_mean=coh_mean.astype(np.float32),
@@ -433,11 +454,16 @@ def fit_run(cfg: Config, spec: RunSpec, save_points: bool = False) -> dict:
         "points": {},
     }
     rows = []
+    n_gap = z["n_gap"].ravel()
+    gap_days = z["gap_days"].ravel() if "gap_days" in z else np.full(n_gap.shape, np.nan)
     for key, site in cfg.points.items():
         sel = site_mask(lon, lat, site, radius_m=250).ravel() & good
         rec = {"point": key, "label": site.label, "lon": site.lon, "lat": site.lat, "n_pixels": int(sel.sum())}
         for k in ("v_los", "v_los_sigma_formal", "v_los_sigma_boot", "v_vert", "v_vert_sigma_boot", "seasonal_amp", "peak_doy", "r2"):
             rec[k] = _round(np.median(maps[k][sel]), 2) if sel.any() else None
+        # pixels whose own valid pairs leave gaps: there the NSBAS line bridges part of the series
+        rec["n_pixels_with_gaps"] = int((n_gap[sel] > 0).sum())
+        rec["gap_days_median"] = _round(np.median(gap_days[sel]), 1) if sel.any() else None
         rows.append(rec)
         summary["points"][key] = rec
     _write_json(cfg.results_dir / "runs" / f"{spec.name}_fit.json", summary)

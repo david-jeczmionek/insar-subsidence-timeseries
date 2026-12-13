@@ -29,6 +29,7 @@ class InversionResult:
     cum: np.ndarray  # (n_epochs, n_pix) displacement relative to first epoch, same unit as input
     n_ifg: np.ndarray  # (n_pix,) number of valid interferograms used
     n_gap: np.ndarray  # (n_pix,) number of increments not spanned by any valid interferogram
+    gap_days: np.ndarray  # (n_pix,) total duration of those increments, i.e. time bridged only by the line
     resid_rms: np.ndarray  # (n_pix,) RMS misfit of the interferogram rows
     constraint_velocity: np.ndarray  # (n_pix,) v from the constraint rows (only meaningful with gaps)
 
@@ -76,12 +77,14 @@ def invert_nsbas(
     use = n_ifg >= min_ifg
     cum = np.full((n_ep, n_pix), np.nan)
     n_gap = np.full(n_pix, -1, dtype=np.int32)
+    gap_days = np.full(n_pix, np.nan)
+    inc_days = np.diff([e.toordinal() for e in net.epochs]).astype(float)
     resid = np.full(n_pix, np.nan)
     vcon = np.full(n_pix, np.nan)
 
     pix = np.flatnonzero(use)
     if pix.size == 0:
-        return InversionResult(cum, n_ifg, n_gap, resid, vcon)
+        return InversionResult(cum, n_ifg, n_gap, gap_days, resid, vcon)
     packed = np.packbits(valid[:, pix].T, axis=1)
     uniq, inverse = np.unique(packed, axis=0, return_inverse=True)
     inverse = inverse.ravel()
@@ -111,5 +114,7 @@ def invert_nsbas(
             vcon[members] = x[n_inc]
             r = Gw @ inc - Dm
             resid[members] = np.sqrt(np.mean(r**2, axis=0))
-            n_gap[members] = int(np.sum(coverage[u - c0] == 0))
-    return InversionResult(cum, n_ifg, n_gap, resid, vcon)
+            uncovered = coverage[u - c0] == 0
+            n_gap[members] = int(uncovered.sum())
+            gap_days[members] = float(inc_days[uncovered].sum())
+    return InversionResult(cum, n_ifg, n_gap, gap_days, resid, vcon)

@@ -17,7 +17,12 @@ STAGES = ["fetch", "process", "fit", "sensitivity", "validate", "figures", "all"
 
 
 def primary_spec(cfg) -> pipeline.RunSpec:
-    return pipeline.RunSpec("primary", cfg.primary_reference, gacos=cfg.section("gacos").get("use", True))
+    return pipeline.RunSpec(
+        "primary",
+        cfg.primary_reference,
+        gacos=cfg.section("gacos").get("use", True),
+        network=cfg.section("network")["primary"],
+    )
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -41,7 +46,7 @@ def main(argv: list[str] | None = None) -> None:
         elif st == "sensitivity":
             sensitivity(cfg, primary_spec(cfg))
         elif st == "validate":
-            validate(cfg)
+            validate(cfg, primary_spec(cfg))
         elif st == "figures":
             from .plotting import make_all
 

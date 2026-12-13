@@ -49,18 +49,44 @@ AREAS = {
 }
 
 
-def sensitivity(cfg: Config, primary: RunSpec) -> None:
-    """Re-run processing with one choice changed at a time and compare velocity maps."""
+# Network variant with the ~1-year pairs toggled, and with the 6-day pairs dropped.
+_TOGGLE_ANNUAL = {"short_only": "full", "full": "short_only", "short_only_no_6day": "no_6day", "no_6day": "short_only_no_6day"}
+_DROP_6DAY = {"short_only": "short_only_no_6day", "full": "no_6day"}
+
+
+def annual_toggle(primary: RunSpec) -> RunSpec:
+    """The sensitivity run that adds (or removes) the ~1-year pairs relative to the primary network."""
+    alt = _TOGGLE_ANNUAL[primary.network]
+    name = "with_annual" if alt in ("full", "no_6day") else "short_only"
+    return RunSpec(name, primary.reference, primary.gacos, alt)
+
+
+def annual_pair_runs(primary: RunSpec) -> tuple[str, str]:
+    """(run that contains the 1-year pairs, run without them) for the cycle check."""
+    alt = annual_toggle(primary)
+    return (alt.name, primary.name) if alt.name == "with_annual" else (primary.name, alt.name)
+
+
+def sensitivity_specs(references, primary: RunSpec) -> list[RunSpec]:
+    """Primary first, then one run per changed choice (reference, 1-year pairs, 6-day pairs, GACOS)."""
     runs = [primary]
-    for key in cfg.references:
+    for key in references:
         if key != primary.reference:
             runs.append(RunSpec(f"ref_{key}", key, primary.gacos, primary.network))
-    runs.append(RunSpec("short_only", primary.reference, primary.gacos, "short_only"))
-    runs.append(RunSpec("no_6day", primary.reference, primary.gacos, "no_6day"))
+    runs.append(annual_toggle(primary))
+    if primary.network in _DROP_6DAY:
+        runs.append(RunSpec("no_6day", primary.reference, primary.gacos, _DROP_6DAY[primary.network]))
     # last, so a GACOS download still running in parallel has time to finish
     runs.append(RunSpec("gacos_off" if primary.gacos else "gacos_on", primary.reference, not primary.gacos, primary.network))
+    return runs
 
+
+def sensitivity(cfg: Config, primary: RunSpec) -> None:
+    """Re-run processing with one choice changed at a time and compare velocity maps."""
+    runs = sensitivity_specs(cfg.references, primary)
     base = np.load(cfg.data_dir / "runs" / primary.name / "maps.npz")
+    # pixels whose valid pairs leave gaps in the primary run (bridged by the NSBAS line)
+    gap = np.load(cfg.data_dir / "runs" / primary.name / "timeseries.npz")["n_gap"] > 0
     fm = load_frame_meta(cfg)
     lon, lat = grid_coords(fm["transform"], fm["U"].shape)
     rows = []
@@ -77,6 +103,7 @@ def sensitivity(cfg: Config, primary: RunSpec) -> None:
         common = np.isfinite(m["v_vert"]) & np.isfinite(base["v_vert"])
         dv = (m["v_vert"] - base["v_vert"])[common]
         off = float(np.median(dv))
+        g = gap[common]
         row = {
             "run": spec.name,
             "reference": spec.reference,
@@ -88,6 +115,8 @@ def sensitivity(cfg: Config, primary: RunSpec) -> None:
             "pixels_common": int(common.sum()),
             "dv_vert_median": _round(off, 1),
             "dv_vert_p95_abs_after_offset": _round(np.percentile(np.abs(dv - off), 95), 1),
+            "dv_vert_p95_abs_after_offset_no_gap_pixels": _round(np.percentile(np.abs(dv[~g] - off), 95), 1),
+            "dv_vert_p95_abs_after_offset_gap_pixels": _round(np.percentile(np.abs(dv[g] - off), 95), 1) if g.any() else None,
             "dv_vert_rms": _round(np.sqrt(np.mean(dv**2)), 1),
             "v_vert_p0.1": fj["v_vert_mm_yr_p0.1"],
             "sigma_boot_median_los": fj["sigma_boot_median"],
@@ -141,14 +170,21 @@ def _area_peak(v: np.ndarray, lon, lat, area) -> dict:
     }
 
 
-def annual_pair_cycles(cfg: Config, run: str = "primary", ref_run: str = "short_only", fast_v_los: float = -150.0) -> dict | None:
+RESID_BINS = np.round(np.arange(-2.5, 4.5001, 0.05), 3)
+
+
+def annual_pair_cycles(cfg: Config, run: str, ref_run: str, fast_v_los: float = -150.0) -> dict | None:
     """Residuals of the 1-year pairs against the short-pair-only time series, in fringes (lambda / 2).
 
+    ``run`` contains the 1-year pairs, ``ref_run`` is the short-pair-only run.
     Every loop through a 1-year pair has two 1-year legs, so an unwrapping error
-    shared by both closes to zero and passes the loop check. The short-only run
-    does not use them. A residual that is a whole number of fringes is an
-    unwrapping error in the 1-year pair; a phase bias in the short pairs would
-    not be quantised. Positive residual = the 1-year pair shows less subsidence.
+    shared by both closes to zero and passes the loop check; the short-only run
+    is an independent prediction for the same dates. A residual that is a whole
+    number of fringes is an unwrapping error in the 1-year pair; a phase bias in
+    the short pairs would not be quantised, so the part left after removing whole
+    fringes indicates the size of any bias between the short-pair chain and the
+    1-year pairs (together with noise).
+    Positive residual = the 1-year pair shows less subsidence.
     """
     rdir = cfg.data_dir / "runs"
     if not (rdir / ref_run / "timeseries.npz").exists():
@@ -191,11 +227,13 @@ def annual_pair_cycles(cfg: Config, run: str = "primary", ref_run: str = "short_
         "slow_class": f"|v_los({ref_run})| < 20 mm/yr",
         "classes": {},
     }
+    hist = {}
     for k, lst in resid.items():
         r = np.concatenate(lst) if lst else np.array([])
         if r.size == 0:
             continue
         near = np.round(r)
+        hist[k] = np.histogram(r, RESID_BINS)[0] / r.size
         out["classes"][k] = {
             "pixels": int(classes[k].sum()),
             "pixel_pair_values": int(r.size),
@@ -203,27 +241,84 @@ def annual_pair_cycles(cfg: Config, run: str = "primary", ref_run: str = "short_
             "median_residual_fringes": _round(np.median(r), 3),
             "fraction_by_nearest_whole_fringe": {str(int(c)): _round(np.mean(near == c), 3) for c in range(-2, 4)},
             "fraction_within_quarter_fringe_of_whole": _round(np.mean(np.abs(r - near) < 0.25), 3),
+            "median_residual_after_whole_fringes_removed_mm": _round(np.median(r - near) * fringe, 2),
             "v_los_run_minus_reference_run_median": _round(np.median((vp - vs)[classes[k]]), 1),
         }
+    if hist:
+        with open(cfg.results_dir / "annual_pair_residuals.csv", "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["bin_lo_fringes", "bin_hi_fringes", *(f"fraction_{k}" for k in hist)])
+            for i in range(len(RESID_BINS) - 1):
+                w.writerow([RESID_BINS[i], RESID_BINS[i + 1], *(round(float(h[i]), 5) for h in hist.values())])
     return out
 
 
-def validate(cfg: Config, run: str = "primary") -> dict:
+def network_summary(cfg: Config, run: str = "primary", fast_v_los: float = -150.0) -> dict:
+    """Connectivity of a run's network and how much of each pixel's series the NSBAS line bridges."""
+    from .network import Network
+    from .pipeline import selected_network
+
+    pj = json.loads((cfg.results_dir / "runs" / f"{run}_process.json").read_text())
+    z = np.load(cfg.data_dir / "runs" / run / "timeseries.npz")
+    v = np.load(cfg.data_dir / "runs" / run / "maps.npz")["v_los"]
+    net = Network.from_names([str(p) for p in z["pairs"]], [str(k) for k in z["kinds"]])
+    full = selected_network(cfg, "full")
+    lost = sorted(set(full.epochs) - set(net.epochs))
+    good = np.isfinite(v)
+    out = {
+        "run": run,
+        "network": pj["network"],
+        "pairs_used": net.n_pairs,
+        "epochs_used": net.n_epochs,
+        "first_epoch": f"{net.epochs[0]:%Y-%m-%d}",
+        "last_epoch": f"{net.epochs[-1]:%Y-%m-%d}",
+        "pair_dt_days_counts": {str(int(d)): int(c) for d, c in zip(*np.unique(net.dt_days, return_counts=True))},
+        "max_epoch_interval_days": int(np.max(np.diff([e.toordinal() for e in net.epochs]))),
+        "components": len(net.components()),
+        "network_gaps": net.gaps().tolist(),
+        "min_pairs_per_increment": int(net.increment_matrix().sum(axis=0).min()),
+        "epochs_of_full_selection_not_in_network": [f"{e:%Y-%m-%d}" for e in lost],
+        "loops": {k: pj.get(k) for k in ("loops_pass1", "loops_bad_pass1", "pairs_dropped_loop", "pairs_no_loop", "loops_pass2",
+                                         "loop_rms_median_rad", "loop_rms_p95_rad", "pixel_pairs_nulled_fraction",
+                                         "loop_bias_median_rad_by_long_leg_days")},
+        "pixels": {},
+    }
+    if "gap_days" not in z:
+        return out
+    for name, sel in (("all", good), ("fast", good & (v < fast_v_los))):
+        gd = z["gap_days"][sel]
+        has = z["n_gap"][sel] > 0
+        out["pixels"][name] = {
+            "pixels": int(sel.sum()),
+            "fraction_with_gaps": _round(np.mean(has), 3),
+            "gap_days_median_where_gaps": _round(np.median(gd[has]), 1) if has.any() else None,
+            "gap_days_p95_where_gaps": _round(np.percentile(gd[has], 95), 1) if has.any() else None,
+        }
+    out["pixels"]["fast"]["class"] = f"v_los({run}) < {fast_v_los} mm/yr"
+    return out
+
+
+def validate(cfg: Config, primary: RunSpec) -> dict:
+    run = primary.name
+    alt = annual_toggle(primary).name
     fm = load_frame_meta(cfg)
     lon, lat = grid_coords(fm["transform"], fm["U"].shape)
     fj = json.loads((cfg.results_dir / "runs" / f"{run}_fit.json").read_text())
     v = np.load(cfg.data_dir / "runs" / run / "maps.npz")["v_vert"]
+    gap = np.load(cfg.data_dir / "runs" / run / "timeseries.npz")["n_gap"] > 0
     ours = {
         "period": f"{cfg.start}..{cfg.end}",
         "aoi_v_vert_min": fj["v_vert_mm_yr_min"],
         "aoi_v_vert_p0.1": fj["v_vert_mm_yr_p0.1"],
         "areas": {k: _area_peak(v, lon, lat, a) for k, a in AREAS.items()},
-        "points": {k: {"v_vert": p["v_vert"], "v_vert_sigma_boot": p["v_vert_sigma_boot"]} for k, p in fj["points"].items()},
+        "areas_no_gap_pixels": {k: _area_peak(np.where(gap, np.nan, v), lon, lat, a) for k, a in AREAS.items()},
+        "points": {k: {"v_vert": p["v_vert"], "v_vert_sigma_boot": p["v_vert_sigma_boot"],
+                       "n_pixels": p["n_pixels"], "n_pixels_with_gaps": p.get("n_pixels_with_gaps")} for k, p in fj["points"].items()},
     }
-    short = cfg.data_dir / "runs" / "short_only" / "maps.npz"
-    if short.exists():
-        vs = np.load(short)["v_vert"]
-        ours["areas_short_only"] = {k: _area_peak(vs, lon, lat, a) for k, a in AREAS.items()}
+    alt_maps = cfg.data_dir / "runs" / alt / "maps.npz"
+    if alt_maps.exists():
+        va = np.load(alt_maps)["v_vert"]
+        ours[f"areas_{alt}"] = {k: _area_peak(va, lon, lat, a) for k, a in AREAS.items()}
     c = PUBLISHED["cigna_tapete_2021"]["values"]
     comp = [
         ("Peak, Nezahualcoyotl", c["peak_nezahualcoyotl"], "nezahualcoyotl"),
@@ -234,8 +329,8 @@ def validate(cfg: Config, run: str = "primary") -> dict:
     for q, p, area in comp:
         o = ours["areas"][area]["min_median5x5"]
         row = {"quantity": q, "cigna_tapete_2021_mm_yr": p, "this_study_mm_yr": o, "difference": _round(o - p, 1)}
-        if "areas_short_only" in ours:
-            row["this_study_short_only_mm_yr"] = ours["areas_short_only"][area]["min_median5x5"]
+        if f"areas_{alt}" in ours:
+            row[f"this_study_{alt}_mm_yr"] = ours[f"areas_{alt}"][area]["min_median5x5"]
         table.append(row)
     o = ours["points"]["centro"]["v_vert"]
     table.append({"quantity": "Cathedral (historic centre)", "cigna_tapete_2021_mm_yr": c["cathedral_up_to"], "this_study_mm_yr": o,
@@ -244,10 +339,11 @@ def validate(cfg: Config, run: str = "primary") -> dict:
         "published": PUBLISHED,
         "this_study": ours,
         "comparison": table,
-        "annual_pair_cycle_check": annual_pair_cycles(cfg, run),
+        "primary_network": network_summary(cfg, run),
+        "annual_pair_cycle_check": annual_pair_cycles(cfg, *annual_pair_runs(primary)),
     }
     _write_json(cfg.results_dir / "validation.json", out)
     for r in table:
         print(r)
-    print(json.dumps(out["annual_pair_cycle_check"], indent=1))
+    print(json.dumps({k: out[k] for k in ("primary_network", "annual_pair_cycle_check")}, indent=1))
     return out

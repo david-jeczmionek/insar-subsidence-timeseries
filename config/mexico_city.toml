@@ -16,12 +16,17 @@ start = "2019-01-01"
 end = "2020-12-31"         # cut from 2021-12-31 because of download speed (see README)
 
 [network]
+# Network of the primary run. The ~1-year pairs are still selected and downloaded,
+# but only the "with_annual" sensitivity run uses them: in the fast-subsiding area
+# they carry whole-fringe unwrapping errors that loop closure cannot see (README).
+# Variants: "short_only" | "full" (short + 1-year) | "no_6day" | "short_only_no_6day".
+primary = "short_only"
 min_coverage = 0.8         # fraction of AOI pixels that must be unwrapped (survey rows)
 n_short = 3                # connect each epoch to its next 3 epochs (6/12/18 d)
 short_max_days = 48
 long_target_days = 365
 long_tolerance_days = 24
-long_every = 1             # one-year pairs from every epoch that has them ...
+long_every = 1             # one-year pairs (sensitivity run only) from every epoch that has them ...
 long_per_epoch = 2         # ... two each, to adjacent secondaries (forms loops)
 
 [mask]

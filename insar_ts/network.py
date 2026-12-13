@@ -158,10 +158,12 @@ def select_pairs(
     Short pairs: each epoch to its next ``n_short`` epochs (6/12/18 d when S1A+B
     were both flying). Long pairs: every ``long_every``-th epoch gets up to
     ``long_per_epoch`` pairs closest to one year. One-year pairs have both ends in
-    the same season, so they are insensitive to the fading-signal bias of short
-    C-band pairs and anchor the long-term rate. Taking two per epoch to adjacent
-    secondaries creates loops (i, j1, j2) so the long pairs can also be checked
-    by loop closure.
+    the same season and are less affected by the phase bias ("fading signal")
+    of short multilooked pairs, which makes them a check on the long-term rate.
+    Taking two per epoch to adjacent secondaries creates loops (i, j1, j2), but
+    every such loop has two 1-year legs, so an unwrapping error shared by both
+    closes to zero. Over fast subsidence they can be short by whole fringes;
+    the Mexico City primary run therefore leaves them out (see README).
     """
     parsed = sorted((parse_pair(n), n) for n in available)
     by_primary: dict[date, list[tuple[int, PairName, date]]] = {}
