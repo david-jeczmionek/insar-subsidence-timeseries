@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+data/
+*.egg-info/
+build/
+weights/
+checkpoints/
+*.ckpt
+*.pt
+*.gguf
+.env
+.DS_Store

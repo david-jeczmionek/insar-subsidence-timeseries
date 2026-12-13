@@ -1,0 +1,94 @@
+{
+  "published": {
+    "cigna_tapete_2021": {
+      "citation": "Cigna, F. & Tapete, D. (2021). Present-day land subsidence rates, surface faulting hazard and risk in Mexico City with 2014-2020 Sentinel-1 IW InSAR. Remote Sensing of Environment 253, 112161. doi:10.1016/j.rse.2020.112161",
+      "period": "2014-2020",
+      "data": "Sentinel-1 IW, >300 scenes, ascending + descending, P-SBAS, 3D decomposition (vertical V_U)",
+      "values": {
+        "peak_nezahualcoyotl": -387.0,
+        "peak_gam_venustiano_carranza": -320.0,
+        "peak_iztapalapa": -391.0,
+        "cathedral_up_to": -88.0,
+        "east_west_within_bowls_up_to_abs": 50.0
+      }
+    },
+    "chaussard_2014": {
+      "citation": "Chaussard, E., Wdowinski, S., Cabral-Cano, E. & Amelung, F. (2014). Land subsidence in central Mexico detected by ALOS InSAR time-series. Remote Sensing of Environment 140, 94-106. doi:10.1016/j.rse.2013.08.038",
+      "period": "2007-2011",
+      "data": "ALOS PALSAR (L-band) track 186, SBAS, LOS/cos(34.3 deg)",
+      "values": {
+        "mexico_city_linear_vertical_over": -300.0,
+        "precision": 10.0
+      }
+    }
+  },
+  "this_study": {
+    "period": "2019-01-01..2020-12-31",
+    "aoi_v_vert_min": -478.2,
+    "aoi_v_vert_p0.1": -338.5,
+    "areas": {
+      "nezahualcoyotl": {
+        "min_raw": -320.7,
+        "min_median5x5": -316.1,
+        "p1": -294.2,
+        "pixels": 2343
+      },
+      "venustiano_carranza_airport": {
+        "min_raw": -296.6,
+        "min_median5x5": -293.1,
+        "p1": -287.7,
+        "pixels": 1654
+      },
+      "iztapalapa": {
+        "min_raw": -252.6,
+        "min_median5x5": -228.4,
+        "p1": -223.6,
+        "pixels": 3140
+      }
+    },
+    "points": {
+      "nezahualcoyotl": {
+        "v_vert": -270.45,
+        "v_vert_sigma_boot": 8.42
+      },
+      "airport": {
+        "v_vert": -269.43,
+        "v_vert_sigma_boot": 2.45
+      },
+      "centro": {
+        "v_vert": -88.59,
+        "v_vert_sigma_boot": 1.82
+      },
+      "guadalupe": {
+        "v_vert": -5.73,
+        "v_vert_sigma_boot": 2.25
+      }
+    }
+  },
+  "comparison": [
+    {
+      "quantity": "Peak, Nezahualcoyotl",
+      "cigna_tapete_2021_mm_yr": -387.0,
+      "this_study_mm_yr": -316.1,
+      "difference": 70.9
+    },
+    {
+      "quantity": "Peak, G.A. Madero / V. Carranza (airport area)",
+      "cigna_tapete_2021_mm_yr": -320.0,
+      "this_study_mm_yr": -293.1,
+      "difference": 26.9
+    },
+    {
+      "quantity": "Peak, Iztapalapa",
+      "cigna_tapete_2021_mm_yr": -391.0,
+      "this_study_mm_yr": -228.4,
+      "difference": 162.6
+    },
+    {
+      "quantity": "Cathedral (historic centre)",
+      "cigna_tapete_2021_mm_yr": -88.0,
+      "this_study_mm_yr": -88.59,
+      "difference": -0.6
+    }
+  ]
+}

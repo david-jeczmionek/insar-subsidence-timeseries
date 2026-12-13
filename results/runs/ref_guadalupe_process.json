@@ -1,0 +1,33 @@
+{
+  "run": "ref_guadalupe",
+  "reference": "guadalupe",
+  "gacos": false,
+  "network": "full",
+  "pairs_input": 312,
+  "epochs_input": 108,
+  "pairs_dropped_reference": 0,
+  "pairs_dropped_loop": 13,
+  "loops_pass1": 270,
+  "loops_bad_pass1": 10,
+  "pairs_no_loop": 19,
+  "pixel_pairs_nulled_fraction": 0.00096,
+  "loop_bias_median_rad_by_long_leg_days": {
+    "12": 0.014,
+    "18": -0.009,
+    "24": -0.005,
+    "30": -0.055,
+    "36": 0.013,
+    "42": -0.004,
+    "366": -0.031
+  },
+  "pixels_footprint": 201423,
+  "pixels_kept": 145202,
+  "pairs_used": 299,
+  "epochs_used": 106,
+  "network_components": 1,
+  "network_gaps": [],
+  "pixels_inverted": 145202,
+  "pixels_with_gaps": 9783,
+  "median_ifg_misfit_mm": 0.61,
+  "minutes": 0.5
+}

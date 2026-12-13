@@ -1,0 +1,29 @@
+{
+  "run": "no_6day",
+  "reference": "pedregal",
+  "gacos": false,
+  "network": "no_6day",
+  "pairs_input": 241,
+  "epochs_input": 108,
+  "pairs_dropped_reference": 0,
+  "pairs_dropped_loop": 10,
+  "loops_pass1": 48,
+  "loops_bad_pass1": 6,
+  "pairs_no_loop": 136,
+  "pixel_pairs_nulled_fraction": 0.00125,
+  "loop_bias_median_rad_by_long_leg_days": {
+    "24": 0.037,
+    "30": 0.035,
+    "36": 0.027
+  },
+  "pixels_footprint": 201423,
+  "pixels_kept": 138507,
+  "pairs_used": 231,
+  "epochs_used": 107,
+  "network_components": 1,
+  "network_gaps": [],
+  "pixels_inverted": 138507,
+  "pixels_with_gaps": 5598,
+  "median_ifg_misfit_mm": 0.76,
+  "minutes": 0.3
+}

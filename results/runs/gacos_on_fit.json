@@ -1,0 +1,101 @@
+{
+  "run": "gacos_on",
+  "pixels": 145202,
+  "epochs": 106,
+  "span_years": 1.97,
+  "block_epochs": 10,
+  "v_los_mm_yr_p1": -193.1,
+  "v_los_mm_yr_min": -331.6,
+  "v_vert_mm_yr_p1": -273.6,
+  "v_vert_mm_yr_p0.1": -330.4,
+  "v_vert_mm_yr_min": -471.7,
+  "area_km2_v_vert_below_-100": 320.4,
+  "area_km2_v_vert_below_-200": 116.1,
+  "sigma_formal_median": 2.47,
+  "sigma_boot_median": 2.09,
+  "sigma_boot_over_formal_median": 0.87,
+  "r2_median": 0.193,
+  "r2_median_where_abs_v_los_gt_50": 0.961,
+  "sigma_conservative_median": 2.48,
+  "bootstrap_diagnostics": {
+    "pixels_sampled": 5000,
+    "residual_acf_by_lag_epochs": {
+      "1": 0.023,
+      "2": -0.043,
+      "3": -0.037,
+      "5": 0.011,
+      "10": -0.012
+    },
+    "median_boot_over_formal_by_block_epochs": {
+      "1": 0.994,
+      "2": 0.954,
+      "5": 0.922,
+      "10": 0.88,
+      "20": 0.762
+    }
+  },
+  "seasonal_amp_median_mm": 5.83,
+  "resid_std_median_mm": 13.23,
+  "points": {
+    "nezahualcoyotl": {
+      "point": "nezahualcoyotl",
+      "label": "Cd. Nezahualcoyotl",
+      "lon": -99.015,
+      "lat": 19.4,
+      "n_pixels": 15,
+      "v_los": -186.58,
+      "v_los_sigma_formal": 3.78,
+      "v_los_sigma_boot": 7.11,
+      "v_vert": -264.73,
+      "v_vert_sigma_boot": 10.09,
+      "seasonal_amp": 6.28,
+      "peak_doy": 165.56,
+      "r2": 0.97
+    },
+    "airport": {
+      "point": "airport",
+      "label": "Airport (AICM)",
+      "lon": -99.072,
+      "lat": 19.436,
+      "n_pixels": 15,
+      "v_los": -186.28,
+      "v_los_sigma_formal": 2.11,
+      "v_los_sigma_boot": 2.09,
+      "v_vert": -263.04,
+      "v_vert_sigma_boot": 2.95,
+      "seasonal_amp": 4.86,
+      "peak_doy": 252.32,
+      "r2": 0.99
+    },
+    "centro": {
+      "point": "centro",
+      "label": "Historic centre",
+      "lon": -99.1331,
+      "lat": 19.4344,
+      "n_pixels": 16,
+      "v_los": -61.34,
+      "v_los_sigma_formal": 1.76,
+      "v_los_sigma_boot": 1.76,
+      "v_vert": -86.13,
+      "v_vert_sigma_boot": 2.47,
+      "seasonal_amp": 7.73,
+      "peak_doy": 256.02,
+      "r2": 0.93
+    },
+    "guadalupe": {
+      "point": "guadalupe",
+      "label": "Sierra de Guadalupe",
+      "lon": -99.115,
+      "lat": 19.54,
+      "n_pixels": 15,
+      "v_los": 1.13,
+      "v_los_sigma_formal": 2.57,
+      "v_los_sigma_boot": 2.1,
+      "v_vert": 1.6,
+      "v_vert_sigma_boot": 2.96,
+      "seasonal_amp": 11.57,
+      "peak_doy": 266.83,
+      "r2": 0.29
+    }
+  }
+}

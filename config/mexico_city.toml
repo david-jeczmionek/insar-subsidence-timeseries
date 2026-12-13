@@ -1,0 +1,95 @@
+# Mexico City, Sentinel-1 ascending track 78, LiCSAR frame 078A_07049_131313.
+# Every processing choice used for the README numbers is here.
+
+[frame]
+id = "078A_07049_131313"
+wavelength_m = 0.0554658   # Sentinel-1 C-band, 5.405 GHz
+
+[aoi]                      # crop read from each 0.001 deg LiCSAR GeoTIFF
+west = -99.30
+east = -98.85
+south = 19.20
+north = 19.65
+
+[period]
+start = "2019-01-01"
+end = "2020-12-31"         # cut from 2021-12-31 because of download speed (see README)
+
+[network]
+min_coverage = 0.8         # fraction of AOI pixels that must be unwrapped (survey rows)
+n_short = 3                # connect each epoch to its next 3 epochs (6/12/18 d)
+short_max_days = 48
+long_target_days = 365
+long_tolerance_days = 24
+long_every = 1             # one-year pairs from every epoch that has them ...
+long_per_epoch = 2         # ... two each, to adjacent secondaries (forms loops)
+
+[mask]
+coherence_min = 0.25       # per interferogram pixel
+valid_fraction_min = 0.7   # pixel kept if valid in >= 70 % of interferograms
+ref_valid_fraction_min = 0.3
+
+[loops]
+rms_threshold_rad = 1.5    # LiCSBAS default
+err_frac_threshold = 0.1
+
+[inversion]
+gamma = 1e-4               # weight of NSBAS temporal-constraint rows
+
+[model]
+block_days = 60            # moving-block length for the velocity bootstrap
+n_boot = 500
+seed = 0
+
+[gacos]
+# LiCSAR publishes GACOS slant delays for this frame (epochs/*.sltd.geo.tif).
+# The primary run does not use them: on the day of processing the server
+# delivered ~150 kB/s and the 2.5 MB-per-epoch delay crops arrived too late.
+# The GACOS-corrected run is part of the sensitivity test (run "gacos_on").
+use = false
+
+# Reference: chosen a priori from geology, not from the velocity field.
+# Primary = Xitle basalt (Pedregal de San Angel / Ciudad Universitaria): young lava
+# flow, no compressible clay, densely built -> coherent. Alternatives for the
+# sensitivity test sit on other hill-zone (geotechnical Zone I) terrain.
+[reference]
+primary = "pedregal"
+
+[references.pedregal]
+label = "Pedregal lava field (CU)"
+lon = -99.185
+lat = 19.325
+half_size_deg = 0.005
+
+[references.lomas]
+label = "Western hills (Lomas)"
+lon = -99.215
+lat = 19.425
+half_size_deg = 0.005
+
+[references.guadalupe]
+label = "Sierra de Guadalupe foothills"
+lon = -99.115
+lat = 19.540
+half_size_deg = 0.005
+
+# Named points for time series; values are medians in a 250 m radius.
+[points.nezahualcoyotl]
+label = "Cd. Nezahualcoyotl"
+lon = -99.015
+lat = 19.400
+
+[points.airport]
+label = "Airport (AICM)"
+lon = -99.072
+lat = 19.436
+
+[points.centro]
+label = "Historic centre"
+lon = -99.1331
+lat = 19.4344
+
+[points.guadalupe]
+label = "Sierra de Guadalupe"
+lon = -99.115
+lat = 19.540
