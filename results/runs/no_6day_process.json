@@ -31,6 +31,5 @@
   "pixels_inverted": 147158,
   "pixels_with_gaps": 16526,
   "gap_days_median_where_gaps": 36.0,
-  "median_ifg_misfit_mm": 0.51,
-  "minutes": 0.3
+  "median_ifg_misfit_mm": 0.51
 }

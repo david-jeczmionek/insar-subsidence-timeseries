@@ -10,7 +10,7 @@ all: fetch process fit sensitivity validate figures
 
 venv:
 	$(PYTHON) -m venv .venv
-	$(PY) -m pip install -e ".[data,dev]"
+	$(PY) -m pip install -c requirements-lock.txt -e ".[data,dev]"
 
 fetch:
 	$(PY) -m insar_ts fetch --config $(CONFIG)

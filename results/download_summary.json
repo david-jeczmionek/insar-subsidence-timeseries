@@ -14,7 +14,7 @@
   "pairs_in_period": 757,
   "pairs_downloaded": 340,
   "pairs_rejected_coverage": 28,
-  "pairs_read_errors": [],
+  "pairs_rejected_read_error": [],
   "files_with_shifted_geotransform": 243,
   "pairs_selected": 312,
   "epochs_selected": 108,

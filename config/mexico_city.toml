@@ -42,7 +42,7 @@ err_frac_threshold = 0.1
 gamma = 1e-4               # weight of NSBAS temporal-constraint rows
 
 [model]
-block_days = 60            # moving-block length for the velocity bootstrap
+block_days = 60            # block length of the circular block bootstrap (velocity sigma)
 n_boot = 500
 seed = 0
 

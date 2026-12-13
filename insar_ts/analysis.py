@@ -11,6 +11,8 @@ import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
 from .config import Config
+from .model import fit_wls
+from .network import decimal_year, parse_date
 from .pipeline import RunSpec, _round, _write_json, fit_run, grid_coords, load_frame_meta, process, site_mask
 
 # Published values used for comparison (vertical, mm/yr; negative = subsidence).
@@ -104,6 +106,7 @@ def sensitivity(cfg: Config, primary: RunSpec) -> None:
         dv = (m["v_vert"] - base["v_vert"])[common]
         off = float(np.median(dv))
         g = gap[common]
+        z = np.abs(dv - off) / base["v_vert_sigma_formal"][common]  # change in units of the primary run's formal sigma
         row = {
             "run": spec.name,
             "reference": spec.reference,
@@ -117,6 +120,8 @@ def sensitivity(cfg: Config, primary: RunSpec) -> None:
             "dv_vert_p95_abs_after_offset": _round(np.percentile(np.abs(dv - off), 95), 1),
             "dv_vert_p95_abs_after_offset_no_gap_pixels": _round(np.percentile(np.abs(dv[~g] - off), 95), 1),
             "dv_vert_p95_abs_after_offset_gap_pixels": _round(np.percentile(np.abs(dv[g] - off), 95), 1) if g.any() else None,
+            "dv_over_sigma_formal_p95_no_gap_pixels": _round(np.percentile(z[~g], 95), 2),
+            "dv_over_sigma_formal_p95_gap_pixels": _round(np.percentile(z[g], 95), 2) if g.any() else None,
             "dv_vert_rms": _round(np.sqrt(np.mean(dv**2)), 1),
             "v_vert_p0.1": fj["v_vert_mm_yr_p0.1"],
             "sigma_boot_median_los": fj["sigma_boot_median"],
@@ -298,6 +303,75 @@ def network_summary(cfg: Config, run: str = "primary", fast_v_los: float = -150.
     return out
 
 
+HEIGHT_BANDS_M = ((2200, 2300), (2300, 2400), (2400, 2500), (2500, 2700), (2700, 3000), (3000, 4000))
+
+
+def _circular_mean_doy(doy: np.ndarray, amp: np.ndarray) -> tuple[float, float]:
+    """Amplitude-weighted circular mean of peak days and the resultant length (1 = all in phase)."""
+    z = np.sum(amp * np.exp(2j * np.pi * doy / 365.25)) / np.sum(amp)
+    return float((np.angle(z) / (2 * np.pi)) % 1.0 * 365.25), float(np.abs(z))
+
+
+def gacos_by_elevation(cfg: Config, run: str, other: str, stable_v_los: float = 15.0) -> dict | None:
+    """Seasonal term, residual scatter, sigma and velocity of stable pixels per DEM height band, for two runs.
+
+    A stratified troposphere adds a delay that grows with height above the
+    reference and changes with the season, so its signature is a seasonal term
+    that grows with height. Frame-wide medians are dominated by the flat basin
+    floor and hide it. Per band two amplitudes are given: the median of the
+    per-pixel amplitudes (biased high by noise, Rice) and the amplitude fitted
+    to the band-median series of pixels without network gaps (noise averages out).
+    """
+    rdir = cfg.data_dir / "runs"
+    if not (rdir / other / "maps.npz").exists():
+        return None
+    h = load_frame_meta(cfg)["hgt"].astype(np.float64)
+    runs = {r: (np.load(rdir / r / "maps.npz"), np.load(rdir / r / "timeseries.npz")) for r in (run, other)}
+    m0 = runs[run][0]
+    valid = np.isfinite(m0["v_los"]) & (h > 0)
+    common = valid & np.isfinite(runs[other][0]["v_los"])
+    stable = common & (np.abs(m0["v_los"]) < stable_v_los)
+    no_gap = np.logical_and.reduce([z["n_gap"] == 0 for _, z in runs.values()])
+    out = {
+        "runs": [run, other],
+        "stable_class": f"common pixels with |v_los({run})| < {stable_v_los} mm/yr",
+        "fraction_of_pixels_below_2400m": _round(np.mean(h[valid] < 2400), 3),
+        "note": "resid_std is weighted by each run's own epoch weights; resid_std_unweighted is not",
+        "bands": [],
+    }
+    for lo, hi in HEIGHT_BANDS_M:
+        s = stable & (h >= lo) & (h < hi)
+        if s.sum() < 50:
+            continue
+        rec = {"band_m": [lo, hi], "pixels": int(s.sum()), "pixels_no_gap": int((s & no_gap).sum())}
+        for r, (m, z) in runs.items():
+            amp, doy = m["seasonal_amp"][s], m["peak_doy"][s]
+            mean_doy, resultant = _circular_mean_doy(doy, amp)
+            t = np.array([decimal_year(parse_date(str(e))) for e in z["epochs"]])
+            series = np.median(z["cum"][:, s & no_gap], axis=1)
+            f = fit_wls(t, series[:, None], m["weights"])
+            band_amp, _ = f.seasonal_amplitude()
+            rec[r] = {
+                "median_seasonal_amp_mm": _round(np.median(amp), 2),
+                "band_median_series_seasonal_amp_mm": _round(band_amp[0], 2),
+                "band_median_series_peak_doy": _round(f.peak_day_of_year()[0], 0),
+                "amp_weighted_mean_peak_doy": _round(mean_doy, 0),
+                "peak_phase_resultant": _round(resultant, 2),
+                "median_resid_std_mm": _round(np.median(m["resid_std"][s]), 2),
+                "median_resid_std_unweighted_mm": _round(np.median(m["resid_std_unweighted"][s]), 2),
+                "median_sigma_boot_mm_yr": _round(np.median(m["v_los_sigma_boot"][s]), 2),
+                "median_v_los_mm_yr": _round(np.median(m["v_los"][s]), 2),
+            }
+        out["bands"].append(rec)
+    fm = load_frame_meta(cfg)
+    lon, lat = grid_coords(fm["transform"], fm["U"].shape)
+    out["dem_height_m"] = {
+        **{f"reference_{k}": _round(np.median(h[site_mask(lon, lat, r)]), 0) for k, r in cfg.references.items()},
+        **{f"point_{k}": _round(np.median(h[site_mask(lon, lat, p, radius_m=250)]), 0) for k, p in cfg.points.items()},
+    }
+    return out
+
+
 def validate(cfg: Config, primary: RunSpec) -> dict:
     run = primary.name
     alt = annual_toggle(primary).name
@@ -312,7 +386,7 @@ def validate(cfg: Config, primary: RunSpec) -> dict:
         "aoi_v_vert_p0.1": fj["v_vert_mm_yr_p0.1"],
         "areas": {k: _area_peak(v, lon, lat, a) for k, a in AREAS.items()},
         "areas_no_gap_pixels": {k: _area_peak(np.where(gap, np.nan, v), lon, lat, a) for k, a in AREAS.items()},
-        "points": {k: {"v_vert": p["v_vert"], "v_vert_sigma_boot": p["v_vert_sigma_boot"],
+        "points": {k: {"v_vert": p["v_vert"], "v_vert_sigma_formal": p["v_vert_sigma_formal"], "v_vert_sigma_boot": p["v_vert_sigma_boot"],
                        "n_pixels": p["n_pixels"], "n_pixels_with_gaps": p.get("n_pixels_with_gaps")} for k, p in fj["points"].items()},
     }
     alt_maps = cfg.data_dir / "runs" / alt / "maps.npz"
@@ -328,9 +402,11 @@ def validate(cfg: Config, primary: RunSpec) -> dict:
     table = []
     for q, p, area in comp:
         o = ours["areas"][area]["min_median5x5"]
-        row = {"quantity": q, "cigna_tapete_2021_mm_yr": p, "this_study_mm_yr": o, "difference": _round(o - p, 1)}
+        row = {"quantity": q, "cigna_tapete_2021_mm_yr": p, "this_study_mm_yr": o, "difference": _round(o - p, 1),
+               "this_study_p1_mm_yr": ours["areas"][area]["p1"]}
         if f"areas_{alt}" in ours:
             row[f"this_study_{alt}_mm_yr"] = ours[f"areas_{alt}"][area]["min_median5x5"]
+            row[f"this_study_{alt}_p1_mm_yr"] = ours[f"areas_{alt}"][area]["p1"]
         table.append(row)
     o = ours["points"]["centro"]["v_vert"]
     table.append({"quantity": "Cathedral (historic centre)", "cigna_tapete_2021_mm_yr": c["cathedral_up_to"], "this_study_mm_yr": o,
@@ -341,9 +417,10 @@ def validate(cfg: Config, primary: RunSpec) -> dict:
         "comparison": table,
         "primary_network": network_summary(cfg, run),
         "annual_pair_cycle_check": annual_pair_cycles(cfg, *annual_pair_runs(primary)),
+        "gacos_by_elevation": gacos_by_elevation(cfg, run, "gacos_off" if primary.gacos else "gacos_on"),
     }
     _write_json(cfg.results_dir / "validation.json", out)
     for r in table:
         print(r)
-    print(json.dumps({k: out[k] for k in ("primary_network", "annual_pair_cycle_check")}, indent=1))
+    print(json.dumps({k: out[k] for k in ("primary_network", "annual_pair_cycle_check", "gacos_by_elevation")}, indent=1))
     return out

@@ -103,6 +103,9 @@ def read_crop(url: str, grid: Grid) -> tuple[np.ndarray, int, str]:
     return arr, nbytes, variant
 
 
+RETRY_DELAY_S = 5.0
+
+
 def download_pairs(
     frame: str,
     pairs: list[str],
@@ -111,6 +114,7 @@ def download_pairs(
     footprint: np.ndarray,
     min_coverage: float,
     workers: int = 4,
+    accept_read_errors: bool = False,
 ) -> dict[str, dict]:
     """Crop unw (+ cc) for each pair into ``out_dir/<pair>.npz`` (resumable).
 
@@ -119,6 +123,11 @@ def download_pairs(
     unwrapped over part of it; for those the coherence file is not fetched.
     Rows that were not unwrapped (zeros) compress to almost nothing, so finding
     out costs little.
+
+    Only permanent outcomes are cached: a crop, missing products, or a file on
+    another grid. A read that still fails after the retries is returned with
+    ``"transient": True`` and not written, so the next call tries it again;
+    with ``accept_read_errors`` it is cached as a coverage-0 rejection instead.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -153,14 +162,16 @@ def download_pairs(
             return {"pair": p, "error": str(exc), "coverage": 0.0, "transient": True}
 
     def one_with_retry(p, attempts: int = 3):
-        """Retry transient HTTP/TIFF read failures; after that the pair is rejected (recorded)."""
+        """Retry transient HTTP/TIFF read failures; a pair that still fails is not cached (unless accepted)."""
         for k in range(attempts):
             meta = one(p)
             if not meta.get("transient"):
                 return meta
-            time.sleep(5 * (k + 1))
-        meta.pop("transient")
-        np.savez_compressed(out_dir / f"{p}.npz", meta=json.dumps(meta))
+            if k < attempts - 1:
+                time.sleep(RETRY_DELAY_S * (k + 1))
+        if accept_read_errors:
+            meta.pop("transient")
+            np.savez_compressed(out_dir / f"{p}.npz", meta=json.dumps(meta))
         return meta
 
     metas = {}
@@ -196,7 +207,7 @@ def download_gacos(frame: str, epochs: list[str], grid: Grid, out_dir: Path, wor
                 return meta
             except Exception as exc:
                 err = str(exc)
-                time.sleep(5 * (attempt + 1))
+                time.sleep(RETRY_DELAY_S * (attempt + 1))
         return {"epoch": e, "error": err}
 
     with ThreadPoolExecutor(workers) as ex:

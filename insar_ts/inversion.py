@@ -8,7 +8,10 @@ the blocks are unconstrained. Following Lopez-Quiroz et al. (2009) and Doin et
 al. (2011), as implemented in LiCSBAS (Morishita et al. 2020), we add rows
 ``gamma * (cum_i - v t_i - c) = 0`` for every epoch. With a small gamma these
 rows only matter in the null space: they tie the blocks together through a
-straight line and leave well-constrained increments untouched.
+straight line and leave well-constrained increments untouched. A bridged
+increment is not data, so the per-pixel set of uncovered increments is
+returned and the trajectory fit (``model.fit_trajectories``) gives each one a
+free offset.
 
 Pixels differ in which interferograms are valid, so each pixel has its own
 normal matrix. Pixels with identical validity patterns share it; we solve once
@@ -32,6 +35,7 @@ class InversionResult:
     gap_days: np.ndarray  # (n_pix,) total duration of those increments, i.e. time bridged only by the line
     resid_rms: np.ndarray  # (n_pix,) RMS misfit of the interferogram rows
     constraint_velocity: np.ndarray  # (n_pix,) v from the constraint rows (only meaningful with gaps)
+    uncovered: np.ndarray  # (n_epochs-1, n_pix) bool: increment spanned by none of the pixel's valid interferograms
 
 
 def constraint_rows(t: np.ndarray, gamma: float) -> np.ndarray:
@@ -81,10 +85,11 @@ def invert_nsbas(
     inc_days = np.diff([e.toordinal() for e in net.epochs]).astype(float)
     resid = np.full(n_pix, np.nan)
     vcon = np.full(n_pix, np.nan)
+    unc = np.zeros((n_inc, n_pix), dtype=bool)
 
     pix = np.flatnonzero(use)
     if pix.size == 0:
-        return InversionResult(cum, n_ifg, n_gap, gap_days, resid, vcon)
+        return InversionResult(cum, n_ifg, n_gap, gap_days, resid, vcon, unc)
     packed = np.packbits(valid[:, pix].T, axis=1)
     uniq, inverse = np.unique(packed, axis=0, return_inverse=True)
     inverse = inverse.ravel()
@@ -117,4 +122,5 @@ def invert_nsbas(
             uncovered = coverage[u - c0] == 0
             n_gap[members] = int(uncovered.sum())
             gap_days[members] = float(inc_days[uncovered].sum())
-    return InversionResult(cum, n_ifg, n_gap, gap_days, resid, vcon)
+            unc[:, members] = uncovered[:, None]
+    return InversionResult(cum, n_ifg, n_gap, gap_days, resid, vcon, unc)

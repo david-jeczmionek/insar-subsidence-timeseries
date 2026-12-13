@@ -105,9 +105,9 @@ def uncertainty_maps(cfg, fm, maps, ref_key, out):
     ratio_norm = TwoSlopeNorm(vmin=0.5, vcenter=1.0, vmax=2.0)
     specs = [
         (axes[0, 0], maps["v_los_sigma_boot"], dict(cmap=CMAP_BLUE, vmin=0, vmax=15), "max",
-         "Velocity sigma, block bootstrap [mm/yr]", "sigma(v) LOS [mm/yr]"),
+         "Velocity sigma, block bootstrap (white-noise calibrated) [mm/yr]", "sigma(v) LOS [mm/yr]"),
         (axes[0, 1], maps["v_los_sigma_boot"] / maps["v_los_sigma_formal"], dict(cmap=CMAP_DIV, norm=ratio_norm), "both",
-         "Bootstrap / formal sigma ratio (blue: bootstrap larger)", "ratio [-]"),
+         "Calibrated bootstrap / formal sigma (blue: bootstrap larger)", "ratio [-]"),
         (axes[1, 0], maps["seasonal_amp"], dict(cmap=CMAP_ORANGE, vmin=0, vmax=20), "max",
          "Seasonal amplitude sqrt(A^2+B^2) [mm]", "Amplitude LOS [mm]"),
         (axes[1, 1], maps["r2"], dict(cmap=CMAP_BLUE, vmin=0, vmax=1), "neither", "Model R^2 (weighted)", "R^2 [-]"),
@@ -142,13 +142,20 @@ def point_series(cfg, out):
         pts = {r["point"]: r for r in csv.DictReader(fh)}
     keys = [k for k in cfg.points if any(r["point"] == k for r in ts)]
     fig, axes = plt.subplots(len(keys), 1, figsize=(10, 2.6 * len(keys)), sharex=True, constrained_layout=True)
+    any_gap = False
     for ax, k in zip(np.atleast_1d(axes), keys):
         s = [r for r in ts if r["point"] == k]
         b = [r for r in band if r["point"] == k]
         tb = _dec_to_dt([float(r["t"]) for r in b])
+        ts_dates = _dec_to_dt([float(r["t"]) for r in s])
+        for e in range(1, len(s)):
+            if s[e].get("gap_before") == "1":
+                ax.axvspan(ts_dates[e - 1], ts_dates[e], color=GREY, alpha=0.35, lw=0,
+                           label="interval no valid pair spans in some pixels (free offset)" if not any_gap else None)
+                any_gap = True
         ax.fill_between(tb, [float(r["pi95_lo"]) for r in b], [float(r["pi95_hi"]) for r in b], color=BLUE, alpha=0.12, lw=0, label="95 % prediction band")
-        ax.fill_between(tb, [float(r["ci95_lo"]) for r in b], [float(r["ci95_hi"]) for r in b], color=BLUE, alpha=0.35, lw=0, label="95 % band of fit (block bootstrap)")
-        ax.plot(_dec_to_dt([float(r["t"]) for r in s]), [float(r["disp_los_mm"]) for r in s], ".", color="black", ms=3.5, label="SBAS epochs")
+        ax.fill_between(tb, [float(r["ci95_lo"]) for r in b], [float(r["ci95_hi"]) for r in b], color=BLUE, alpha=0.35, lw=0, label="95 % band of fit (block bootstrap, calibrated)")
+        ax.plot(ts_dates, [float(r["disp_los_mm"]) for r in s], ".", color="black", ms=3.5, label="SBAS epochs")
         ax.plot(tb, [float(r["fit_mm"]) for r in b], color=ORANGE, lw=1.6, label="linear + seasonal fit")
         p = pts[k]
         sig = max(float(p["v_los_sigma_formal"]), float(p["v_los_sigma_boot"]))
@@ -156,7 +163,13 @@ def point_series(cfg, out):
                      f"vertical approx. {float(p['v_vert']):.0f} mm/yr", fontsize=10)
         ax.set_ylabel("LOS disp. [mm]")
         ax.grid(alpha=0.3)
-    np.atleast_1d(axes)[0].legend(loc="lower left", fontsize=8, ncol=2)
+    handles, labels = [], []
+    for ax in np.atleast_1d(axes):
+        for hnd, lab in zip(*ax.get_legend_handles_labels()):
+            if lab not in labels:
+                handles.append(hnd)
+                labels.append(lab)
+    fig.legend(handles, labels, loc="outside lower center", fontsize=8, ncol=3, frameon=False)
     np.atleast_1d(axes)[-1].set_xlabel("Date")
     fig.suptitle(f"Displacement time series at named points (median of pixels within 250 m, relative to first epoch), "
                  f"{_network_label(cfg)}")

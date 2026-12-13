@@ -25,99 +25,103 @@
   },
   "this_study": {
     "period": "2019-01-01..2020-12-31",
-    "aoi_v_vert_min": -502.3,
-    "aoi_v_vert_p0.1": -351.5,
+    "aoi_v_vert_min": -505.0,
+    "aoi_v_vert_p0.1": -351.4,
     "areas": {
       "nezahualcoyotl": {
-        "min_raw": -322.0,
-        "min_median5x5": -320.5,
-        "p1": -314.3,
+        "min_raw": -321.9,
+        "min_median5x5": -320.4,
+        "p1": -314.2,
         "pixels": 2354,
         "valid_fraction_in_disc": 0.969
       },
       "venustiano_carranza_airport": {
-        "min_raw": -297.6,
-        "min_median5x5": -296.9,
-        "p1": -291.4,
+        "min_raw": -297.2,
+        "min_median5x5": -295.4,
+        "p1": -290.2,
         "pixels": 1676,
         "valid_fraction_in_disc": 0.989
       },
       "iztapalapa": {
-        "min_raw": -256.3,
-        "min_median5x5": -247.1,
-        "p1": -233.3,
+        "min_raw": -258.3,
+        "min_median5x5": -248.3,
+        "p1": -235.0,
         "pixels": 3188,
         "valid_fraction_in_disc": 0.963
       }
     },
     "areas_no_gap_pixels": {
       "nezahualcoyotl": {
-        "min_raw": -322.0,
-        "min_median5x5": -320.5,
-        "p1": -314.3,
+        "min_raw": -321.9,
+        "min_median5x5": -320.4,
+        "p1": -314.2,
         "pixels": 2345,
         "valid_fraction_in_disc": 0.963
       },
       "venustiano_carranza_airport": {
-        "min_raw": -297.3,
-        "min_median5x5": -297.7,
-        "p1": -286.7,
+        "min_raw": -297.2,
+        "min_median5x5": -297.6,
+        "p1": -286.6,
         "pixels": 1492,
         "valid_fraction_in_disc": 0.887
       },
       "iztapalapa": {
-        "min_raw": -256.3,
-        "min_median5x5": -250.2,
-        "p1": -230.7,
+        "min_raw": -256.1,
+        "min_median5x5": -250.0,
+        "p1": -230.5,
         "pixels": 3117,
         "valid_fraction_in_disc": 0.944
       }
     },
     "points": {
       "nezahualcoyotl": {
-        "v_vert": -305.22,
-        "v_vert_sigma_boot": 2.93,
+        "v_vert": -305.16,
+        "v_vert_sigma_formal": 2.91,
+        "v_vert_sigma_boot": 3.42,
         "n_pixels": 15,
         "n_pixels_with_gaps": 0
       },
       "airport": {
-        "v_vert": -270.39,
-        "v_vert_sigma_boot": 2.59,
+        "v_vert": -263.92,
+        "v_vert_sigma_formal": 3.93,
+        "v_vert_sigma_boot": 3.37,
         "n_pixels": 15,
         "n_pixels_with_gaps": 15
       },
       "centro": {
-        "v_vert": -88.94,
-        "v_vert_sigma_boot": 1.92,
+        "v_vert": -88.85,
+        "v_vert_sigma_formal": 2.3,
+        "v_vert_sigma_boot": 2.2,
         "n_pixels": 16,
         "n_pixels_with_gaps": 0
       },
       "guadalupe": {
-        "v_vert": -6.03,
-        "v_vert_sigma_boot": 2.13,
+        "v_vert": -6.08,
+        "v_vert_sigma_formal": 3.31,
+        "v_vert_sigma_boot": 2.42,
         "n_pixels": 15,
         "n_pixels_with_gaps": 0
       }
     },
     "areas_with_annual": {
       "nezahualcoyotl": {
-        "min_raw": -320.7,
-        "min_median5x5": -316.1,
-        "p1": -294.2,
+        "min_raw": -320.6,
+        "min_median5x5": -316.0,
+        "p1": -294.3,
         "pixels": 2351,
         "valid_fraction_in_disc": 0.967
       },
       "venustiano_carranza_airport": {
-        "min_raw": -296.6,
-        "min_median5x5": -293.1,
-        "p1": -287.7,
+        "min_raw": -294.2,
+        "min_median5x5": -290.8,
+        "p1": -286.3,
         "pixels": 1663,
         "valid_fraction_in_disc": 0.982
       },
       "iztapalapa": {
-        "min_raw": -252.6,
-        "min_median5x5": -227.5,
-        "p1": -224.0,
+        "min_raw": -252.5,
+        "min_median5x5": -227.7,
+        "p1": -224.4,
         "pixels": 3163,
         "valid_fraction_in_disc": 0.956
       }
@@ -127,29 +131,35 @@
     {
       "quantity": "Peak, Nezahualcoyotl",
       "cigna_tapete_2021_mm_yr": -387.0,
-      "this_study_mm_yr": -320.5,
-      "difference": 66.5,
-      "this_study_with_annual_mm_yr": -316.1
+      "this_study_mm_yr": -320.4,
+      "difference": 66.6,
+      "this_study_p1_mm_yr": -314.2,
+      "this_study_with_annual_mm_yr": -316.0,
+      "this_study_with_annual_p1_mm_yr": -294.3
     },
     {
       "quantity": "Peak, G.A. Madero / V. Carranza (airport area)",
       "cigna_tapete_2021_mm_yr": -320.0,
-      "this_study_mm_yr": -296.9,
-      "difference": 23.1,
-      "this_study_with_annual_mm_yr": -293.1
+      "this_study_mm_yr": -295.4,
+      "difference": 24.6,
+      "this_study_p1_mm_yr": -290.2,
+      "this_study_with_annual_mm_yr": -290.8,
+      "this_study_with_annual_p1_mm_yr": -286.3
     },
     {
       "quantity": "Peak, Iztapalapa",
       "cigna_tapete_2021_mm_yr": -391.0,
-      "this_study_mm_yr": -247.1,
-      "difference": 143.9,
-      "this_study_with_annual_mm_yr": -227.5
+      "this_study_mm_yr": -248.3,
+      "difference": 142.7,
+      "this_study_p1_mm_yr": -235.0,
+      "this_study_with_annual_mm_yr": -227.7,
+      "this_study_with_annual_p1_mm_yr": -224.4
     },
     {
       "quantity": "Cathedral (historic centre)",
       "cigna_tapete_2021_mm_yr": -88.0,
-      "this_study_mm_yr": -88.94,
-      "difference": -0.9
+      "this_study_mm_yr": -88.85,
+      "difference": -0.8
     }
   ],
   "primary_network": {
@@ -211,10 +221,10 @@
         "gap_days_p95_where_gaps": 138.0
       },
       "fast": {
-        "pixels": 12100,
-        "fraction_with_gaps": 0.168,
+        "pixels": 11813,
+        "fraction_with_gaps": 0.148,
         "gap_days_median_where_gaps": 36.0,
-        "gap_days_p95_where_gaps": 114.0,
+        "gap_days_p95_where_gaps": 108.0,
         "class": "v_los(primary) < -150.0 mm/yr"
       }
     }
@@ -228,8 +238,8 @@
     "slow_class": "|v_los(primary)| < 20 mm/yr",
     "classes": {
       "fast": {
-        "pixels": 11328,
-        "pixel_pair_values": 102264,
+        "pixels": 11227,
+        "pixel_pair_values": 102223,
         "median_valid_annual_pairs_per_pixel": 8.0,
         "median_residual_fringes": 0.986,
         "fraction_by_nearest_whole_fringe": {
@@ -237,30 +247,230 @@
           "-1": 0.003,
           "0": 0.181,
           "1": 0.431,
-          "2": 0.337,
+          "2": 0.338,
           "3": 0.03
         },
         "fraction_within_quarter_fringe_of_whole": 0.884,
         "median_residual_after_whole_fringes_removed_mm": -2.16,
-        "v_los_run_minus_reference_run_median": 18.5
+        "v_los_run_minus_reference_run_median": 18.6
       },
       "slow": {
-        "pixels": 92544,
-        "pixel_pair_values": 1424560,
+        "pixels": 93056,
+        "pixel_pair_values": 1425285,
         "median_valid_annual_pairs_per_pixel": 19.0,
-        "median_residual_fringes": 0.018,
+        "median_residual_fringes": 0.019,
         "fraction_by_nearest_whole_fringe": {
           "-2": 0.0,
           "-1": 0.034,
           "0": 0.962,
-          "1": 0.004,
+          "1": 0.005,
           "2": 0.0,
           "3": 0.0
         },
         "fraction_within_quarter_fringe_of_whole": 0.94,
         "median_residual_after_whole_fringes_removed_mm": 0.58,
-        "v_los_run_minus_reference_run_median": 0.0
+        "v_los_run_minus_reference_run_median": -0.1
       }
+    }
+  },
+  "gacos_by_elevation": {
+    "runs": [
+      "primary",
+      "gacos_on"
+    ],
+    "stable_class": "common pixels with |v_los(primary)| < 15.0 mm/yr",
+    "fraction_of_pixels_below_2400m": 0.868,
+    "note": "resid_std is weighted by each run's own epoch weights; resid_std_unweighted is not",
+    "bands": [
+      {
+        "band_m": [
+          2200,
+          2300
+        ],
+        "pixels": 48542,
+        "pixels_no_gap": 45344,
+        "primary": {
+          "median_seasonal_amp_mm": 7.89,
+          "band_median_series_seasonal_amp_mm": 7.41,
+          "band_median_series_peak_doy": 264.0,
+          "amp_weighted_mean_peak_doy": 262.0,
+          "peak_phase_resultant": 0.96,
+          "median_resid_std_mm": 12.23,
+          "median_resid_std_unweighted_mm": 19.21,
+          "median_sigma_boot_mm_yr": 2.11,
+          "median_v_los_mm_yr": -5.72
+        },
+        "gacos_on": {
+          "median_seasonal_amp_mm": 7.27,
+          "band_median_series_seasonal_amp_mm": 7.05,
+          "band_median_series_peak_doy": 251.0,
+          "amp_weighted_mean_peak_doy": 248.0,
+          "peak_phase_resultant": 0.94,
+          "median_resid_std_mm": 13.24,
+          "median_resid_std_unweighted_mm": 20.18,
+          "median_sigma_boot_mm_yr": 2.24,
+          "median_v_los_mm_yr": -1.59
+        }
+      },
+      {
+        "band_m": [
+          2300,
+          2400
+        ],
+        "pixels": 22399,
+        "pixels_no_gap": 19691,
+        "primary": {
+          "median_seasonal_amp_mm": 7.83,
+          "band_median_series_seasonal_amp_mm": 6.48,
+          "band_median_series_peak_doy": 246.0,
+          "amp_weighted_mean_peak_doy": 248.0,
+          "peak_phase_resultant": 0.96,
+          "median_resid_std_mm": 11.57,
+          "median_resid_std_unweighted_mm": 17.44,
+          "median_sigma_boot_mm_yr": 2.22,
+          "median_v_los_mm_yr": -2.13
+        },
+        "gacos_on": {
+          "median_seasonal_amp_mm": 5.87,
+          "band_median_series_seasonal_amp_mm": 4.87,
+          "band_median_series_peak_doy": 243.0,
+          "amp_weighted_mean_peak_doy": 242.0,
+          "peak_phase_resultant": 0.9,
+          "median_resid_std_mm": 13.42,
+          "median_resid_std_unweighted_mm": 18.47,
+          "median_sigma_boot_mm_yr": 2.3,
+          "median_v_los_mm_yr": 0.64
+        }
+      },
+      {
+        "band_m": [
+          2400,
+          2500
+        ],
+        "pixels": 9840,
+        "pixels_no_gap": 7978,
+        "primary": {
+          "median_seasonal_amp_mm": 6.79,
+          "band_median_series_seasonal_amp_mm": 6.64,
+          "band_median_series_peak_doy": 240.0,
+          "amp_weighted_mean_peak_doy": 240.0,
+          "peak_phase_resultant": 0.96,
+          "median_resid_std_mm": 10.88,
+          "median_resid_std_unweighted_mm": 15.33,
+          "median_sigma_boot_mm_yr": 1.97,
+          "median_v_los_mm_yr": -1.68
+        },
+        "gacos_on": {
+          "median_seasonal_amp_mm": 2.65,
+          "band_median_series_seasonal_amp_mm": 2.35,
+          "band_median_series_peak_doy": 237.0,
+          "amp_weighted_mean_peak_doy": 238.0,
+          "peak_phase_resultant": 0.78,
+          "median_resid_std_mm": 12.59,
+          "median_resid_std_unweighted_mm": 17.16,
+          "median_sigma_boot_mm_yr": 2.31,
+          "median_v_los_mm_yr": 0.35
+        }
+      },
+      {
+        "band_m": [
+          2500,
+          2700
+        ],
+        "pixels": 6625,
+        "pixels_no_gap": 5464,
+        "primary": {
+          "median_seasonal_amp_mm": 8.09,
+          "band_median_series_seasonal_amp_mm": 7.88,
+          "band_median_series_peak_doy": 232.0,
+          "amp_weighted_mean_peak_doy": 234.0,
+          "peak_phase_resultant": 0.97,
+          "median_resid_std_mm": 10.44,
+          "median_resid_std_unweighted_mm": 13.95,
+          "median_sigma_boot_mm_yr": 1.97,
+          "median_v_los_mm_yr": -2.48
+        },
+        "gacos_on": {
+          "median_seasonal_amp_mm": 2.12,
+          "band_median_series_seasonal_amp_mm": 1.51,
+          "band_median_series_peak_doy": 240.0,
+          "amp_weighted_mean_peak_doy": 244.0,
+          "peak_phase_resultant": 0.56,
+          "median_resid_std_mm": 11.24,
+          "median_resid_std_unweighted_mm": 15.28,
+          "median_sigma_boot_mm_yr": 2.04,
+          "median_v_los_mm_yr": -0.36
+        }
+      },
+      {
+        "band_m": [
+          2700,
+          3000
+        ],
+        "pixels": 2494,
+        "pixels_no_gap": 1955,
+        "primary": {
+          "median_seasonal_amp_mm": 11.78,
+          "band_median_series_seasonal_amp_mm": 11.64,
+          "band_median_series_peak_doy": 225.0,
+          "amp_weighted_mean_peak_doy": 223.0,
+          "peak_phase_resultant": 0.99,
+          "median_resid_std_mm": 11.16,
+          "median_resid_std_unweighted_mm": 14.42,
+          "median_sigma_boot_mm_yr": 2.26,
+          "median_v_los_mm_yr": -3.71
+        },
+        "gacos_on": {
+          "median_seasonal_amp_mm": 1.94,
+          "band_median_series_seasonal_amp_mm": 0.77,
+          "band_median_series_peak_doy": 48.0,
+          "amp_weighted_mean_peak_doy": 64.0,
+          "peak_phase_resultant": 0.45,
+          "median_resid_std_mm": 10.86,
+          "median_resid_std_unweighted_mm": 14.9,
+          "median_sigma_boot_mm_yr": 2.03,
+          "median_v_los_mm_yr": -1.17
+        }
+      },
+      {
+        "band_m": [
+          3000,
+          4000
+        ],
+        "pixels": 467,
+        "pixels_no_gap": 284,
+        "primary": {
+          "median_seasonal_amp_mm": 22.36,
+          "band_median_series_seasonal_amp_mm": 22.5,
+          "band_median_series_peak_doy": 229.0,
+          "amp_weighted_mean_peak_doy": 229.0,
+          "peak_phase_resultant": 1.0,
+          "median_resid_std_mm": 15.45,
+          "median_resid_std_unweighted_mm": 19.06,
+          "median_sigma_boot_mm_yr": 3.49,
+          "median_v_los_mm_yr": -5.67
+        },
+        "gacos_on": {
+          "median_seasonal_amp_mm": 2.73,
+          "band_median_series_seasonal_amp_mm": 2.17,
+          "band_median_series_peak_doy": 36.0,
+          "amp_weighted_mean_peak_doy": 42.0,
+          "peak_phase_resultant": 0.95,
+          "median_resid_std_mm": 12.28,
+          "median_resid_std_unweighted_mm": 17.15,
+          "median_sigma_boot_mm_yr": 2.22,
+          "median_v_los_mm_yr": -1.37
+        }
+      }
+    ],
+    "dem_height_m": {
+      "reference_pedregal": 2285.0,
+      "reference_lomas": 2302.0,
+      "reference_guadalupe": 2359.0,
+      "point_nezahualcoyotl": 2222.0,
+      "point_airport": 2218.0,
+      "point_centro": 2231.0,
+      "point_guadalupe": 2353.0
     }
   }
 }
