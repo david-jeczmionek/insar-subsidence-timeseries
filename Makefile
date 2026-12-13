@@ -4,7 +4,7 @@ PY ?= .venv/bin/python
 CONFIG ?= config/mexico_city.toml
 export OMP_NUM_THREADS ?= 3
 
-.PHONY: all venv fetch process fit sensitivity validate figures test lint clean-results
+.PHONY: all venv fetch process fit sensitivity validate figures test lint
 
 all: fetch process fit sensitivity validate figures
 
