@@ -197,20 +197,40 @@ units of each pixel's formal sigma in the primary run):
 
 ## Quick start
 
+Prerequisites: Python 3.11 or newer (`python3.11` on the PATH, or pass `PYTHON=...`), `make`, git, about 1 GB of free
+disk for `make all` (0.72 GB stored; nothing for `make test`), internet access to the public LiCSAR server for the data step.
+No Docker, GPU, account or token. Tested on macOS (Apple M3 Pro, arm64) and in CI on Ubuntu with Python 3.11.
+
 ```bash
 git clone https://github.com/david-jeczmionek/insar-subsidence-timeseries.git
 cd insar-subsidence-timeseries
-make venv            # Python >= 3.11 venv with numpy, matplotlib, rasterio, pytest, ruff
-make test            # synthetic-stack tests (no download)
-make all             # fetch -> process -> fit -> sensitivity -> validate -> figures
+make venv PYTHON=python3.11   # venv in .venv with the pinned numpy, matplotlib, rasterio, pytest, ruff
+make test                     # 48 synthetic-stack tests, no download, about 7 s
+make all                      # fetch -> process -> fit -> sensitivity -> validate -> figures
 ```
 
-`make venv` calls `python3.11`; pass `PYTHON=/path/to/python3.11` if it is not on the PATH. It installs the versions
-in `requirements-lock.txt` (CI uses the same file). `make all` reads about 1.1 GB of compressed TIFF blocks
-(`results/download_summary.json`) from the public LiCSAR server and stores 0.34 GB of AOI crops plus about 0.38 GB of
-per-run arrays in `~/data/insar-subsidence-timeseries/` (override with `INSAR_TS_DATA`). The download took more than
-an hour; on cached crops processing, fit, the five sensitivity runs and figures take about 10 minutes on 3 CPU
-threads and rewrite `results/` and `docs/images/`. No account or token is needed.
+`make venv` installs the versions in `requirements-lock.txt` (CI uses the same file). `make all` reads about 1.1 GB of
+compressed TIFF blocks (`results/download_summary.json`) from the public LiCSAR server and stores 0.34 GB of AOI crops
+plus about 0.38 GB of per-run arrays in `~/data/insar-subsidence-timeseries/` (override with `INSAR_TS_DATA`). The
+download took more than an hour for the author and is the slow step, because the server delivers a few tens of kB/s per
+connection. It is resumable: rerun `make fetch` after an interruption. On cached crops the other stages rewrite
+`results/` and `docs/images/`.
+
+### Reproducing the results
+
+| Result | Command | Time (3 threads) | Needs |
+|---|---|---|---|
+| Unit and synthetic-chain tests | `make test` | 7 s | nothing |
+| LiCSAR crops, `results/download_summary.json`, `network_pairs.csv` | `make fetch` | more than 1 h | 1.1 GB download, 0.34 GB disk |
+| Named-point table, velocity map, AOI table (`results/points.csv`, `runs/primary_fit.json`) | `make process fit` | about 90 s | cached crops |
+| Sensitivity table (`results/sensitivity.csv`, `runs/*.json`) | `make sensitivity` | about 90 s per short-pair run; `with_annual` and `gacos_on` take longer | cached crops |
+| Validation numbers (`results/validation.json`, 1-year-pair check, loop closure) | `make validate` | a few minutes | cached crops |
+| All figures in `docs/images/` | `make figures` | a few minutes | cached crops |
+
+On cached crops `make process fit sensitivity validate figures` reproduced `results/` and `docs/images/` byte for byte
+(`git status` clean afterwards) and used 6 min of CPU time in total. Wall time on an idle Apple M3 Pro is about 10 min;
+on a heavily loaded machine the same run took much longer, mostly in `with_annual` (40 more pairs).
+A different `python3` (for example 3.8) fails at `make venv` with a version error, because the package needs 3.11.
 
 A pair that cannot be read after three attempts is not cached: `fetch` stops before writing to `results/`, and
 rerunning it retries only the failed pairs. `--accept-read-errors` treats them as rejected instead. A GACOS epoch

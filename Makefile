@@ -1,4 +1,5 @@
 # One-command reproduction: make all  (reads about 1.1 GB from the LiCSAR server on first run)
+# Needs Python >= 3.11: make venv PYTHON=/path/to/python3.11
 PYTHON ?= python3.11
 PY ?= .venv/bin/python
 CONFIG ?= config/mexico_city.toml
