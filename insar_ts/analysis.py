@@ -244,7 +244,7 @@ def annual_pair_cycles(cfg: Config, run: str, ref_run: str, fast_v_los: float = 
             "pixel_pair_values": int(r.size),
             "median_valid_annual_pairs_per_pixel": _round(np.median(n_valid_annual[classes[k]]), 1),
             "median_residual_fringes": _round(np.median(r), 3),
-            "fraction_by_nearest_whole_fringe": {str(int(c)): _round(np.mean(near == c), 3) for c in range(-2, 4)},
+            "fraction_by_nearest_whole_fringe": {str(int(c)): _round(np.mean(near == c), 3) for c in range(-2, 8)},
             "fraction_within_quarter_fringe_of_whole": _round(np.mean(np.abs(r - near) < 0.25), 3),
             "median_residual_after_whole_fringes_removed_mm": _round(np.median(r - near) * fringe, 2),
             "v_los_run_minus_reference_run_median": _round(np.median((vp - vs)[classes[k]]), 1),
@@ -372,6 +372,48 @@ def gacos_by_elevation(cfg: Config, run: str, other: str, stable_v_los: float = 
     return out
 
 
+def stripe_check(cfg: Config, run: str, lat_min: float = 19.33, lon_max: float = -99.15, thresh: float = 0.04) -> dict:
+    """Columns that stand out in the bootstrap/formal sigma ratio map north of ``lat_min``, and what they have in common.
+
+    Faint 1-pixel N-S stripes appear there. For every flagged column this compares the share of valid pixels in
+    each interferogram with that of the two neighbouring columns, split by whether the file's geotransform
+    matched the frame grid ("same") or was off by half a pixel ("shifted"; the crop is cut by pixel window either way).
+    """
+    z = np.load(cfg.data_dir / "runs" / run / "timeseries.npz")
+    m = np.load(cfg.data_dir / "runs" / run / "maps.npz")
+    rows = np.flatnonzero(m["lat"] > lat_min)
+    cols = np.flatnonzero(m["lon"] < lon_max)
+    ratio = (m["v_los_sigma_boot"] / m["v_los_sigma_formal"])[np.ix_(rows, cols)]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        cm = np.nanmedian(ratio, axis=0)
+    smooth = np.convolve(np.pad(cm, 2, mode="edge"), np.ones(5) / 5, "valid")
+    flagged = cols[np.flatnonzero(np.abs(cm - smooth) > thresh)]
+    coh_min = cfg.section("mask")["coherence_min"]
+    dev = {"same": [], "shifted": []}
+    for pair in z["pairs"]:
+        f = np.load(cfg.data_dir / "ifg" / f"{pair}.npz")
+        grid = json.loads(str(f["meta"])).get("grid_unw")
+        sub = slice(rows.min(), rows.max() + 1)
+        valid = ((f["unw"][sub] != 0) & (f["cc"][sub] / 255.0 >= coh_min)).mean(axis=0)
+        nb = (np.roll(valid, 1) + np.roll(valid, -1)) / 2
+        if grid in dev:
+            dev[grid].append((valid - nb)[flagged])
+    v = m["v_los"][np.ix_(rows, cols)]
+    return {
+        "region": f"lat > {lat_min}, lon < {lon_max}",
+        "ratio_deviation_threshold": thresh,
+        "flagged_columns": [int(c) for c in flagged],
+        "ratio_deviation_median": _round(np.median(np.abs(cm - smooth)[np.isin(cols, flagged)]), 3) if flagged.size else None,
+        "valid_share_minus_neighbours_by_geotransform": {
+            k: {"pairs": len(d), "mean_over_flagged_columns": _round(float(np.mean(d)), 4)} for k, d in dev.items() if d
+        },
+        "median_abs_column_deviation_v_los_mm_yr_flagged": _round(float(np.nanmedian(np.abs(
+            np.nanmedian(v, axis=0) - np.convolve(np.pad(np.nanmedian(v, axis=0), 2, mode="edge"), np.ones(5) / 5, "valid"))
+            [np.isin(cols, flagged)])), 3) if flagged.size else None,
+    }
+
+
 def validate(cfg: Config, primary: RunSpec) -> dict:
     run = primary.name
     alt = annual_toggle(primary).name
@@ -418,6 +460,7 @@ def validate(cfg: Config, primary: RunSpec) -> dict:
         "primary_network": network_summary(cfg, run),
         "annual_pair_cycle_check": annual_pair_cycles(cfg, *annual_pair_runs(primary)),
         "gacos_by_elevation": gacos_by_elevation(cfg, run, "gacos_off" if primary.gacos else "gacos_on"),
+        "north_stripe_check": stripe_check(cfg, run),
     }
     _write_json(cfg.results_dir / "validation.json", out)
     for r in table:

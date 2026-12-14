@@ -190,7 +190,14 @@ def fetch(cfg: Config, workers: int = 4, skip_gacos: bool = False, accept_read_e
 
     summary([])
     if not skip_gacos:
-        summary(download_gacos(cfg.frame, epochs, grid, d / "gacos", workers))
+        gmeta = download_gacos(cfg.frame, epochs, grid, d / "gacos", workers)
+        summary(gmeta)
+        # "no GACOS" is a permanent answer (cached); any other error is a read failure that is retried on the
+        # next fetch. Exit non-zero, as for interferograms, so the gacos_on run never silently corrects fewer pairs.
+        gfailed = [m["epoch"] for m in gmeta if "error" in m and m["error"] != "no GACOS"]
+        if gfailed:
+            raise SystemExit(f"{len(gfailed)} GACOS epochs could not be read after retries ({', '.join(gfailed)}); "
+                             "rerun fetch to retry them. Until then the gacos_on run corrects fewer pairs.")
 
 
 # --------------------------------------------------------------------------- process
@@ -486,6 +493,7 @@ def fit_run(cfg: Config, spec: RunSpec, save_points: bool = False) -> dict:
         "v_vert_mm_yr_p1": _round(np.percentile(vv, 1), 1),
         "v_vert_mm_yr_p0.1": _round(np.percentile(vv, 0.1), 1),
         "v_vert_mm_yr_min": _round(vv.min(), 1),
+        "v_vert_tail": _vertical_tail(vv, n_gap[good]),
         "area_km2_v_vert_below_-100": _round(np.sum(vv < -100) * _pixel_area_km2(lat), 1),
         "area_km2_v_vert_below_-200": _round(np.sum(vv < -200) * _pixel_area_km2(lat), 1),
         "sigma_formal_median": _round(np.median(sf[good]), 2),
@@ -572,8 +580,60 @@ def _bootstrap_diagnostics(t, D, w, step, seed, n_sample=5000) -> dict:
     }
 
 
+def _vertical_tail(vv: np.ndarray, n_gap: np.ndarray) -> dict:
+    """How much of the extreme tail of the vertical velocity map comes from pixels whose network has gaps.
+
+    Gap pixels carry free offsets and much larger sigmas, so the fast tail and every pixel above +20 mm/yr
+    (physically implausible uplift on this ground) are mostly their noise.
+    """
+    gap = n_gap > 0
+    q = np.percentile(vv, 0.1)
+    beyond = vv <= q
+    up = vv > 20
+    return {
+        "p0.1_all_mm_yr": _round(q, 1),
+        "pixels_beyond_p0.1": int(beyond.sum()),
+        "share_gap_pixels_beyond_p0.1": _round(gap[beyond].mean(), 3),
+        "share_gap_pixels_overall": _round(gap.mean(), 3),
+        "p0.1_no_gap_pixels_mm_yr": _round(np.percentile(vv[~gap], 0.1), 1),
+        "p1_no_gap_pixels_mm_yr": _round(np.percentile(vv[~gap], 1), 1),
+        "min_no_gap_pixels_mm_yr": _round(vv[~gap].min(), 1),
+        "pixels_above_+20_mm_yr": int(up.sum()),
+        "share_gap_pixels_above_+20_mm_yr": _round(gap[up].mean(), 3) if up.any() else None,
+        "max_mm_yr": _round(vv.max(), 1),
+        "max_no_gap_pixels_mm_yr": _round(vv[~gap].max(), 1),
+    }
+
+
 def _pixel_area_km2(lat: np.ndarray) -> float:
     return (0.001 * 111.32 * np.cos(np.radians(np.mean(lat)))) * (0.001 * 110.54)
+
+
+def _rates_by_year(t, y, w, step, t_ref, gap_times, kink: float = 2020.0) -> dict:
+    """LOS rate in the first and the second calendar year from a continuous two-segment linear trend.
+
+    Same seasonal terms, gap offsets and weights as the main fit; one extra column ``(t - kink) H(t - kink)``
+    lets the rate change at the turn of the year. Formal sigmas only, so these are lower bounds.
+    """
+    X = design_matrix(t, t_ref, step, gap_times)
+    X = np.column_stack([X, np.where(t >= kink, t - kink, 0.0)])
+    XtW = X.T * w
+    cov = np.linalg.inv(XtW @ X)
+    beta = cov @ XtW @ y
+    s2 = float(np.sum(w * (y - X @ beta) ** 2) / (len(t) - np.linalg.matrix_rank(X)))
+    v1, dv = float(beta[1]), float(beta[-1])
+    sig1 = float(np.sqrt(s2 * cov[1, 1]))
+    sig_dv = float(np.sqrt(s2 * cov[-1, -1]))
+    sig2 = float(np.sqrt(s2 * (cov[1, 1] + cov[-1, -1] + 2 * cov[1, -1])))
+    return {
+        "v_los_first_year_mm_yr": _round(v1, 1),
+        "v_los_first_year_sigma_formal": _round(sig1, 1),
+        "v_los_second_year_mm_yr": _round(v1 + dv, 1),
+        "v_los_second_year_sigma_formal": _round(sig2, 1),
+        "v_los_rate_change_mm_yr": _round(dv, 1),
+        "v_los_rate_change_sigma_formal": _round(sig_dv, 1),
+        "rate_split_at": kink,
+    }
 
 
 def _point_series(cfg, D, uncovered, good, lon, lat, net, block, w, t_ref) -> dict:
@@ -610,6 +670,7 @@ def _point_series(cfg, D, uncovered, good, lon, lat, net, block, w, t_ref) -> di
         fq = fit_wls(t, series[key][:, None], w, step, t_ref=t_ref, gap_times=gt, quadratic=True)
         acc, acc_sig = 2 * float(fq.get("quad")[0]), 2 * float(fq.sigma("quad")[0])
         boot = block_bootstrap_velocity(f1, series[key][:, None], block, 2000, seed=1)
+        yr = _rates_by_year(t, series[key], w, step, t_ref, gt)
         out["fits"][key] = {
             "v_los": _round(f1.get("velocity")[0], 2),
             "v_los_sigma_formal": _round(f1.sigma("velocity")[0], 2),
@@ -620,6 +681,7 @@ def _point_series(cfg, D, uncovered, good, lon, lat, net, block, w, t_ref) -> di
             "acceleration_mm_yr2": _round(acc, 1),
             "acceleration_sigma_formal_mm_yr2": _round(acc_sig, 1),
             "acceleration_over_sigma": _round(acc / acc_sig, 2),
+            **yr,
         }
         unc_before = np.concatenate([[False], uncovered[:, sel].any(axis=1)])
         for e, d0 in enumerate(net.epochs):

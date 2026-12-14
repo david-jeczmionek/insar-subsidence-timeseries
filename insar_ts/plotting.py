@@ -180,7 +180,7 @@ def point_series(cfg, out):
 def histogram(cfg, maps, out):
     v = maps["v_vert"][np.isfinite(maps["v_vert"])]
     fig, ax = plt.subplots(figsize=(8, 4.2), constrained_layout=True)
-    ax.hist(v, bins=np.arange(np.floor(v.min() / 10) * 10, 61, 5), color=BLUE, edgecolor="white", lw=0.3)
+    ax.hist(v, bins=np.arange(np.floor(v.min() / 10) * 10, np.ceil(v.max() / 5) * 5 + 5.1, 5), color=BLUE, edgecolor="white", lw=0.3)
     ax.set_yscale("log")
     for q, ls, name in ((1, "--", "1st percentile"), (50, ":", "median")):
         x = np.percentile(v, q)

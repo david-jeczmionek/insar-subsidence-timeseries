@@ -11,6 +11,19 @@
   "v_vert_mm_yr_p1": -306.5,
   "v_vert_mm_yr_p0.1": -351.4,
   "v_vert_mm_yr_min": -505.0,
+  "v_vert_tail": {
+    "p0.1_all_mm_yr": -351.4,
+    "pixels_beyond_p0.1": 154,
+    "share_gap_pixels_beyond_p0.1": 0.695,
+    "share_gap_pixels_overall": 0.13,
+    "p0.1_no_gap_pixels_mm_yr": -334.2,
+    "p1_no_gap_pixels_mm_yr": -305.1,
+    "min_no_gap_pixels_mm_yr": -432.0,
+    "pixels_above_+20_mm_yr": 1114,
+    "share_gap_pixels_above_+20_mm_yr": 1.0,
+    "max_mm_yr": 141.4,
+    "max_no_gap_pixels_mm_yr": 9.8
+  },
   "area_km2_v_vert_below_-100": 373.9,
   "area_km2_v_vert_below_-200": 159.2,
   "sigma_formal_median": 2.24,
@@ -183,7 +196,14 @@
         "r2": 0.994,
         "acceleration_mm_yr2": -20.6,
         "acceleration_sigma_formal_mm_yr2": 6.4,
-        "acceleration_over_sigma": -3.23
+        "acceleration_over_sigma": -3.23,
+        "v_los_first_year_mm_yr": -204.8,
+        "v_los_first_year_sigma_formal": 3.6,
+        "v_los_second_year_mm_yr": -225.7,
+        "v_los_second_year_sigma_formal": 3.8,
+        "v_los_rate_change_mm_yr": -20.9,
+        "v_los_rate_change_sigma_formal": 6.3,
+        "rate_split_at": 2020.0
       },
       "airport": {
         "v_los": -186.48,
@@ -194,7 +214,14 @@
         "r2": 0.994,
         "acceleration_mm_yr2": 8.8,
         "acceleration_sigma_formal_mm_yr2": 17.4,
-        "acceleration_over_sigma": 0.51
+        "acceleration_over_sigma": 0.51,
+        "v_los_first_year_mm_yr": -192.0,
+        "v_los_first_year_sigma_formal": 14.8,
+        "v_los_second_year_mm_yr": -185.3,
+        "v_los_second_year_sigma_formal": 4.3,
+        "v_los_rate_change_mm_yr": 6.6,
+        "v_los_rate_change_sigma_formal": 17.5,
+        "rate_split_at": 2020.0
       },
       "centro": {
         "v_los": -63.21,
@@ -205,7 +232,14 @@
         "r2": 0.952,
         "acceleration_mm_yr2": -8.3,
         "acceleration_sigma_formal_mm_yr2": 5.3,
-        "acceleration_over_sigma": -1.57
+        "acceleration_over_sigma": -1.57,
+        "v_los_first_year_mm_yr": -58.9,
+        "v_los_first_year_sigma_formal": 3.0,
+        "v_los_second_year_mm_yr": -67.8,
+        "v_los_second_year_sigma_formal": 3.2,
+        "v_los_rate_change_mm_yr": -8.9,
+        "v_los_rate_change_sigma_formal": 5.2,
+        "rate_split_at": 2020.0
       },
       "guadalupe": {
         "v_los": -4.32,
@@ -216,7 +250,14 @@
         "r2": 0.357,
         "acceleration_mm_yr2": 2.9,
         "acceleration_sigma_formal_mm_yr2": 7.7,
-        "acceleration_over_sigma": 0.37
+        "acceleration_over_sigma": 0.37,
+        "v_los_first_year_mm_yr": -5.4,
+        "v_los_first_year_sigma_formal": 4.4,
+        "v_los_second_year_mm_yr": -3.2,
+        "v_los_second_year_sigma_formal": 4.6,
+        "v_los_rate_change_mm_yr": 2.1,
+        "v_los_rate_change_sigma_formal": 7.6,
+        "rate_split_at": 2020.0
       }
     },
     "residual_correlation": {

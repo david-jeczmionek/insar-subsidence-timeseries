@@ -248,7 +248,11 @@
           "0": 0.181,
           "1": 0.431,
           "2": 0.338,
-          "3": 0.03
+          "3": 0.03,
+          "4": 0.009,
+          "5": 0.005,
+          "6": 0.003,
+          "7": 0.001
         },
         "fraction_within_quarter_fringe_of_whole": 0.884,
         "median_residual_after_whole_fringes_removed_mm": -2.16,
@@ -265,7 +269,11 @@
           "0": 0.962,
           "1": 0.005,
           "2": 0.0,
-          "3": 0.0
+          "3": 0.0,
+          "4": 0.0,
+          "5": 0.0,
+          "6": 0.0,
+          "7": 0.0
         },
         "fraction_within_quarter_fringe_of_whole": 0.94,
         "median_residual_after_whole_fringes_removed_mm": 0.58,
@@ -472,5 +480,37 @@
       "point_centro": 2231.0,
       "point_guadalupe": 2353.0
     }
+  },
+  "north_stripe_check": {
+    "region": "lat > 19.33, lon < -99.15",
+    "ratio_deviation_threshold": 0.04,
+    "flagged_columns": [
+      24,
+      29,
+      33,
+      43,
+      50,
+      55,
+      63,
+      64,
+      84,
+      95,
+      106,
+      112,
+      114,
+      125
+    ],
+    "ratio_deviation_median": 0.048,
+    "valid_share_minus_neighbours_by_geotransform": {
+      "same": {
+        "pairs": 42,
+        "mean_over_flagged_columns": -0.0225
+      },
+      "shifted": {
+        "pairs": 228,
+        "mean_over_flagged_columns": -0.0006
+      }
+    },
+    "median_abs_column_deviation_v_los_mm_yr_flagged": 1.119
   }
 }
