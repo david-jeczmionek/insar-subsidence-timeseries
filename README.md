@@ -42,11 +42,17 @@ Positive = towards the satellite / up; the reference is the Pedregal lava field 
 sigmas are calibrated for the bias of the block bootstrap on 98 epochs ([docs/uncertainty.md](docs/uncertainty.md)).
 The sigmas are temporal noise only; reference, network and unwrapping errors are larger (see Validation).
 
-![Velocity map](docs/images/velocity_map.png)
+![Line-of-sight and approximate vertical velocity of Mexico City, 2019-2020](docs/images/velocity_map.png)
 
-Look at the dark-blue bowl in the east (airport, Nezahualcoyotl, Iztapalapa) against the stable western hills.
+*Left: line-of-sight (LOS) velocity; right: approximate vertical velocity (LOS / cos(incidence)).
+Orange is motion away from the satellite, i.e. subsidence: the orange bowl in the east (airport,
+Nezahualcoyotl, Iztapalapa) sinks fastest, while the western hills are stable.*
 
-![Point time series](docs/images/point_timeseries.png)
+![Displacement time series at four named points with the linear plus seasonal fit](docs/images/point_timeseries.png)
+
+*Displacement at four named points (median of the pixels within 250 m, relative to the first
+epoch) with the linear plus seasonal fit and its 95% bands. Nezahualcoyotl and the airport sink
+steadily, the historic centre more slowly, and Sierra de Guadalupe shows only a seasonal signal.*
 
 ## What the numbers say
 
@@ -125,9 +131,9 @@ Look at the dark-blue bowl in the east (airport, Nezahualcoyotl, Iztapalapa) aga
   handling of the crop. A burst boundary was not tested and the cause in the LiCSAR product was not identified. The
   flagged columns differ from their neighbours by a median of 1.1 mm/yr in v_LOS. They are not masked.
 
-![Velocity histogram](docs/images/velocity_histogram.png)
+![Histogram of the approximate vertical velocity of all 153,099 pixels](docs/images/velocity_histogram.png)
 
-The histogram shows all 153,099 pixels, gap pixels included, out to the data maximum.
+*All 153,099 pixels, gap pixels included, out to the data maximum (log count axis).*
 Further figures: [network](docs/images/network.png), [1-year pair residuals](docs/images/annual_pair_residuals.png),
 [loop closure](docs/images/loop_closure.png), [sensitivity](docs/images/sensitivity.png) and
 [uncertainty maps](docs/images/sigma_seasonal_r2_maps.png).
@@ -241,7 +247,7 @@ pairs.
 
 ## Repository layout
 
-```
+```text
 config/mexico_city.toml   frame, AOI, period, network, thresholds, reference windows, named points
 insar_ts/
   licsar.py               LiCSAR directory listing and link resolution (JASMIN / CEDA)
