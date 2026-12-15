@@ -1,9 +1,11 @@
+from datetime import date, timedelta
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from insar_ts.analysis import nan_median_filter
-from insar_ts.pipeline import grid_coords, site_mask
+from insar_ts.pipeline import grid_coords, select_until_stable, site_mask
 
 
 def test_grid_coords_pixel_centres():
@@ -51,3 +53,44 @@ def test_rates_by_year_recovers_two_rates():
     r = _rates_by_year(t, y, np.ones_like(t), None, 2020.0, ())
     assert abs(r["v_los_first_year_mm_yr"] + 100) < 3
     assert abs(r["v_los_second_year_mm_yr"] + 200) < 3
+
+
+DAYS = [date(2019, 1, 1) + timedelta(days=6 * k) for k in range(6)]
+ALL_PAIRS = [f"{a:%Y%m%d}_{b:%Y%m%d}" for i, a in enumerate(DAYS) for b in DAYS[i + 1 :]]
+RULES = dict(
+    n_short=1,
+    short_max_days=48,
+    long_target_days=365,
+    long_tolerance_days=24,
+    long_every=4,
+    long_per_epoch=2,
+)
+
+
+def _reader(low_coverage):
+    calls = []
+
+    def download(pairs):
+        calls.append(list(pairs))
+        return {p: {"pair": p, "coverage": 0.1 if low_coverage(p) else 1.0} for p in pairs}
+
+    return download, calls
+
+
+def test_rejected_pair_is_replaced_and_only_new_pairs_are_read():
+    first = ALL_PAIRS[0]  # first epoch to the next one
+    download, calls = _reader(lambda p: p == first)
+    sel, kinds, metas, rejected = select_until_stable(ALL_PAIRS, RULES, download, 0.8)
+    assert rejected == {first} and first not in sel and "20190101_20190113" in sel
+    assert len(calls) == 2 and calls[1] == ["20190101_20190113"]
+    assert set(metas) == set(calls[0]) | {"20190101_20190113"}
+
+
+def test_selection_that_does_not_settle_raises():
+    # Every pair from the first epoch has low coverage: each round rejects one more.
+    download, calls = _reader(lambda p: p.startswith("20190101_"))
+    with pytest.raises(RuntimeError, match="still changing after 3 rounds"):
+        select_until_stable(ALL_PAIRS, RULES, download, 0.8, max_rounds=3)
+    sel, _, _, rejected = select_until_stable(ALL_PAIRS, RULES, download, 0.8, max_rounds=10)
+    assert len(rejected) == 5  # all five pairs from the first epoch
+    assert not any(p.startswith("20190101_") for p in sel)

@@ -94,6 +94,41 @@ def coverage_rejections(sel: list[str], metas: dict[str, dict], min_coverage: fl
     return {p for p in sel if not metas[p].get("transient") and metas[p]["coverage"] < min_coverage}
 
 
+def select_until_stable(
+    available: list[str],
+    rules: dict,
+    download,
+    min_coverage: float,
+    max_rounds: int = 10,
+) -> tuple[list[str], list[str], dict[str, dict], set[str]]:
+    """Select pairs, read the new ones, replace the rejected ones, until nothing new is rejected.
+
+    ``download(pairs)`` returns the metadata of the given pairs. Returns the
+    final selection, its pair kinds, the metadata of every pair read and the
+    rejected pairs.
+    Raises ``RuntimeError`` if the selection still changes after ``max_rounds``,
+    instead of going on with a network that contains rejected pairs.
+    """
+    rejected: set[str] = set()
+    metas: dict[str, dict] = {}
+    for it in range(max_rounds):
+        sel, kinds = select_pairs([p for p in available if p not in rejected], **rules)
+        metas.update(download([p for p in sel if p not in metas]))
+        bad = coverage_rejections(sel, metas, min_coverage)
+        print(
+            f"iteration {it}: {len(sel)} pairs selected, {len(bad - rejected)} newly rejected "
+            "(coverage or permanent read error)",
+            flush=True,
+        )
+        if bad <= rejected:
+            return sel, kinds, metas, rejected
+        rejected |= bad
+    raise RuntimeError(
+        f"pair selection still changing after {max_rounds} rounds ({len(rejected)} pairs rejected); "
+        "check min_coverage and the downloaded coverage in the ifg cache"
+    )
+
+
 def transient_failures(metas: dict[str, dict]) -> dict[str, str]:
     return {p: m.get("error", "") for p, m in sorted(metas.items()) if m.get("transient")}
 
@@ -134,31 +169,20 @@ def fetch(
             "long_per_epoch",
         )
     }
-    rejected: set[str] = set()
-    metas: dict[str, dict] = {}
-    for it in range(10):
-        sel, kinds = select_pairs([p for p in available if p not in rejected], **rules)
-        todo = [p for p in sel if p not in metas]
-        metas.update(
-            download_pairs(
-                cfg.frame,
-                todo,
-                grid,
-                d / "ifg",
-                fm["footprint"],
-                n["min_coverage"],
-                workers,
-                accept_read_errors,
-            )
+
+    def download(todo: list[str]) -> dict[str, dict]:
+        return download_pairs(
+            cfg.frame,
+            todo,
+            grid,
+            d / "ifg",
+            fm["footprint"],
+            n["min_coverage"],
+            workers,
+            accept_read_errors,
         )
-        bad = coverage_rejections(sel, metas, n["min_coverage"])
-        print(
-            f"iteration {it}: {len(sel)} pairs selected, {len(bad - rejected)} newly rejected (coverage or permanent read error)",
-            flush=True,
-        )
-        if bad <= rejected:
-            break
-        rejected |= bad
+
+    sel, kinds, metas, rejected = select_until_stable(available, rules, download, n["min_coverage"])
     failed = transient_failures(metas)
     if failed:
         for p, err in failed.items():
