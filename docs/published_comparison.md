@@ -47,5 +47,16 @@ the disc), theirs the borough maximum. Chaussard et al. (2014) found
 linear vertical rates above 30 cm/yr in Mexico City from 2007-2011 ALOS
 (L-band) data, converted with the same single-geometry approach
 (dv = dLOS / cos(34.3 deg)) and about 1 cm/yr precision; our 0.1 % quantile
-(-351 mm/yr) is in that range. No GNSS data were used here.
+(-351 mm/yr) is in that range. The paper calls 34.3 deg the ALOS incidence
+angle (section 4.1); it is the off-nadir angle of PALSAR's fine-beam modes
+(ESA Earth Online, "PALSAR Overview"), and the incidence angle at the ground
+is larger because of Earth curvature, so their conversion gives somewhat
+smaller vertical rates than one with the incidence angle would. No GNSS data
+were used here.
+
+Sources checked: the Cigna & Tapete (2021) values above are those of the
+paper's abstract (also in CNR's publication record); the full text was not
+available, so the borough boundaries behind their peaks were not checked.
+The Chaussard et al. (2014) values are from the abstract and sections 4.1-4.2
+of the paper.
 
