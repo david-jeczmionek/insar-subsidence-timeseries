@@ -26,13 +26,21 @@ def frame_url(frame: str) -> str:
     return f"{BASE}/{frame_track(frame)}/{frame}"
 
 
+# Client errors that a retry cannot fix (404 missing, 403 forbidden, ...); 408 and 429 can.
+_RETRYABLE_4XX = {408, 429}
+
+
 def http_get(url: str, retries: int = 4, timeout: int = 60) -> bytes:
+    """GET with retries on network errors, timeouts and 5xx; other 4xx are raised at once."""
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     for attempt in range(retries):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()
-        except (urllib.error.URLError, TimeoutError):
+        except (urllib.error.URLError, TimeoutError) as exc:
+            client_error = isinstance(exc, urllib.error.HTTPError) and 400 <= exc.code < 500
+            if client_error and exc.code not in _RETRYABLE_4XX:
+                raise
             if attempt == retries - 1:
                 raise
             time.sleep(2 * (attempt + 1))
