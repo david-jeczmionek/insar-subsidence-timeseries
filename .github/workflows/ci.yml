@@ -19,6 +19,6 @@ jobs:
       - name: Install
         run: pip install -c requirements-lock.txt -e ".[dev]"
       - name: Lint
-        run: ruff check insar_ts tests
+        run: make lint PY=python
       - name: Test (synthetic stacks only)
         run: pytest -q -m "not data"

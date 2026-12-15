@@ -32,10 +32,16 @@ class InversionResult:
     cum: np.ndarray  # (n_epochs, n_pix) displacement relative to first epoch, same unit as input
     n_ifg: np.ndarray  # (n_pix,) number of valid interferograms used
     n_gap: np.ndarray  # (n_pix,) number of increments not spanned by any valid interferogram
-    gap_days: np.ndarray  # (n_pix,) total duration of those increments, i.e. time bridged only by the line
+    gap_days: (
+        np.ndarray
+    )  # (n_pix,) total duration of those increments, i.e. time bridged only by the line
     resid_rms: np.ndarray  # (n_pix,) RMS misfit of the interferogram rows
-    constraint_velocity: np.ndarray  # (n_pix,) v from the constraint rows (only meaningful with gaps)
-    uncovered: np.ndarray  # (n_epochs-1, n_pix) bool: increment spanned by none of the pixel's valid interferograms
+    constraint_velocity: (
+        np.ndarray
+    )  # (n_pix,) v from the constraint rows (only meaningful with gaps)
+    uncovered: (
+        np.ndarray
+    )  # (n_epochs-1, n_pix) bool: increment spanned by none of the pixel's valid interferograms
 
 
 def constraint_rows(t: np.ndarray, gamma: float) -> np.ndarray:
@@ -73,7 +79,8 @@ def invert_nsbas(
     G = net.increment_matrix()
     K = constraint_rows(net.t, gamma)
     KtK = K.T @ K
-    # Outer products g_k g_k^T flattened, so W @ outer gives G^T diag(w) G for many patterns at once.
+    # Outer products g_k g_k^T flattened, so W @ outer gives G^T diag(w) G for many
+    # patterns at once.
     outer = np.einsum("ki,kj->kij", G, G).reshape(n_pairs, n_inc * n_inc)
 
     valid = np.isfinite(disp)

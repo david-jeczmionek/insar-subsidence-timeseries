@@ -25,15 +25,32 @@ GREY = "#8c8c8c"
 # diverging map with the neutral colour exactly at the centre (0 mm/yr with TwoSlopeNorm)
 CMAP_DIV = LinearSegmentedColormap.from_list(
     "sub",
-    [(0.0, "#5c1f00"), (0.15, "#b8480f"), (0.3, ORANGE), (0.44, "#fbd2b6"), (0.5, "#f4f4f4"),
-     (0.6, "#a9cbf3"), (0.8, BLUE), (1.0, "#0d3b73")],
+    [
+        (0.0, "#5c1f00"),
+        (0.15, "#b8480f"),
+        (0.3, ORANGE),
+        (0.44, "#fbd2b6"),
+        (0.5, "#f4f4f4"),
+        (0.6, "#a9cbf3"),
+        (0.8, BLUE),
+        (1.0, "#0d3b73"),
+    ],
 )
 CMAP_BLUE = LinearSegmentedColormap.from_list("seqb", ["#f4f4f4", "#a9cbf3", BLUE, "#0d3b73"])
 CMAP_ORANGE = LinearSegmentedColormap.from_list("seqo", ["#f4f4f4", "#fbd2b6", ORANGE, "#5c1f00"])
 
-LABEL_OFFSETS = {"nezahualcoyotl": (8, -14), "airport": (8, 6), "centro": (-8, 8), "guadalupe": (8, 4)}
-NETWORK_LABEL = {"short_only": "6-48 d pairs", "full": "6-48 d + 1-year pairs", "no_6day": "12-48 d + 1-year pairs",
-                 "short_only_no_6day": "12-48 d pairs"}
+LABEL_OFFSETS = {
+    "nezahualcoyotl": (8, -14),
+    "airport": (8, 6),
+    "centro": (-8, 8),
+    "guadalupe": (8, 4),
+}
+NETWORK_LABEL = {
+    "short_only": "6-48 d pairs",
+    "full": "6-48 d + 1-year pairs",
+    "no_6day": "12-48 d + 1-year pairs",
+    "short_only_no_6day": "12-48 d pairs",
+}
 
 
 def _network_label(cfg: Config) -> str:
@@ -41,7 +58,9 @@ def _network_label(cfg: Config) -> str:
 
 
 def _style():
-    plt.rcParams.update({"font.size": 10, "axes.titlesize": 11, "figure.dpi": 110, "savefig.dpi": 150})
+    plt.rcParams.update(
+        {"font.size": 10, "axes.titlesize": 11, "figure.dpi": 110, "savefig.dpi": 150}
+    )
 
 
 def _hillshade(hgt: np.ndarray) -> np.ndarray:
@@ -53,7 +72,14 @@ def _hillshade(hgt: np.ndarray) -> np.ndarray:
 
 def _map_axes(ax, cfg: Config, fm: dict):
     w, s, e, n = cfg.bbox
-    ax.imshow(_hillshade(fm["hgt"]), cmap="gray", extent=(w, e, s, n), vmin=0, vmax=1, interpolation="bilinear")
+    ax.imshow(
+        _hillshade(fm["hgt"]),
+        cmap="gray",
+        extent=(w, e, s, n),
+        vmin=0,
+        vmax=1,
+        interpolation="bilinear",
+    )
     ax.set_aspect(1 / np.cos(np.radians(0.5 * (s + n))))
     ax.set_xlabel("Longitude [deg E]")
     ax.set_ylabel("Latitude [deg N]")
@@ -72,13 +98,29 @@ def _mark_sites(ax, cfg: Config, run_ref: str, labels: bool = True):
         ax.plot(p.lon, p.lat, "o", ms=5, mfc="none", mec="black", mew=1.4)
         if labels:
             dx, dy = LABEL_OFFSETS.get(key, (6, 6))
-            ax.annotate(p.label, (p.lon, p.lat), xytext=(dx, dy), textcoords="offset points", fontsize=8,
-                        ha="right" if dx < 0 else "left", path_effects=halo)
+            ax.annotate(
+                p.label,
+                (p.lon, p.lat),
+                xytext=(dx, dy),
+                textcoords="offset points",
+                fontsize=8,
+                ha="right" if dx < 0 else "left",
+                path_effects=halo,
+            )
     r = cfg.references[run_ref]
     h = r.half_size_deg
-    ax.add_patch(plt.Rectangle((r.lon - h, r.lat - h), 2 * h, 2 * h, fill=False, ec="black", lw=1.4, ls="--"))
+    ax.add_patch(
+        plt.Rectangle((r.lon - h, r.lat - h), 2 * h, 2 * h, fill=False, ec="black", lw=1.4, ls="--")
+    )
     if labels:
-        ax.annotate("reference", (r.lon + h, r.lat - h), xytext=(4, -10), textcoords="offset points", fontsize=8, path_effects=halo)
+        ax.annotate(
+            "reference",
+            (r.lon + h, r.lat - h),
+            xytext=(4, -10),
+            textcoords="offset points",
+            fontsize=8,
+            path_effects=halo,
+        )
 
 
 def velocity_map(cfg, fm, maps, ref_key, out):
@@ -94,8 +136,10 @@ def velocity_map(cfg, fm, maps, ref_key, out):
         ax.set_title(title)
         cb = fig.colorbar(im, ax=ax, shrink=0.85, extend="both")
         cb.set_label("Velocity [mm/yr]")
-    fig.suptitle(f"Mexico City ground motion {cfg.start:%Y-%m}..{cfg.end:%Y-%m}, Sentinel-1 ascending track 78 "
-                 f"(LiCSAR {cfg.frame})\nprimary run: {_network_label(cfg)}, reference: {cfg.references[ref_key].label}")
+    fig.suptitle(
+        f"Mexico City ground motion {cfg.start:%Y-%m}..{cfg.end:%Y-%m}, Sentinel-1 ascending track 78 "
+        f"(LiCSAR {cfg.frame})\nprimary run: {_network_label(cfg)}, reference: {cfg.references[ref_key].label}"
+    )
     fig.savefig(out)
     plt.close(fig)
 
@@ -104,13 +148,38 @@ def uncertainty_maps(cfg, fm, maps, ref_key, out):
     fig, axes = plt.subplots(2, 2, figsize=(11.5, 10), constrained_layout=True)
     ratio_norm = TwoSlopeNorm(vmin=0.5, vcenter=1.0, vmax=2.0)
     specs = [
-        (axes[0, 0], maps["v_los_sigma_boot"], dict(cmap=CMAP_BLUE, vmin=0, vmax=15), "max",
-         "Velocity sigma, block bootstrap (white-noise calibrated) [mm/yr]", "sigma(v) LOS [mm/yr]"),
-        (axes[0, 1], maps["v_los_sigma_boot"] / maps["v_los_sigma_formal"], dict(cmap=CMAP_DIV, norm=ratio_norm), "both",
-         "Calibrated bootstrap / formal sigma (blue: bootstrap larger)", "ratio [-]"),
-        (axes[1, 0], maps["seasonal_amp"], dict(cmap=CMAP_ORANGE, vmin=0, vmax=20), "max",
-         "Seasonal amplitude sqrt(A^2+B^2) [mm]", "Amplitude LOS [mm]"),
-        (axes[1, 1], maps["r2"], dict(cmap=CMAP_BLUE, vmin=0, vmax=1), "neither", "Model R^2 (weighted)", "R^2 [-]"),
+        (
+            axes[0, 0],
+            maps["v_los_sigma_boot"],
+            dict(cmap=CMAP_BLUE, vmin=0, vmax=15),
+            "max",
+            "Velocity sigma, block bootstrap (white-noise calibrated) [mm/yr]",
+            "sigma(v) LOS [mm/yr]",
+        ),
+        (
+            axes[0, 1],
+            maps["v_los_sigma_boot"] / maps["v_los_sigma_formal"],
+            dict(cmap=CMAP_DIV, norm=ratio_norm),
+            "both",
+            "Calibrated bootstrap / formal sigma (blue: bootstrap larger)",
+            "ratio [-]",
+        ),
+        (
+            axes[1, 0],
+            maps["seasonal_amp"],
+            dict(cmap=CMAP_ORANGE, vmin=0, vmax=20),
+            "max",
+            "Seasonal amplitude sqrt(A^2+B^2) [mm]",
+            "Amplitude LOS [mm]",
+        ),
+        (
+            axes[1, 1],
+            maps["r2"],
+            dict(cmap=CMAP_BLUE, vmin=0, vmax=1),
+            "neither",
+            "Model R^2 (weighted)",
+            "R^2 [-]",
+        ),
     ]
     for ax, arr, style, extend, title, cl in specs:
         _map_axes(ax, cfg, fm)
@@ -119,7 +188,9 @@ def uncertainty_maps(cfg, fm, maps, ref_key, out):
         ax.set_title(title)
         cb = fig.colorbar(im, ax=ax, shrink=0.85, extend=extend)
         cb.set_label(cl)
-    fig.suptitle(f"Uncertainty and model diagnostics per pixel (LOS), primary run: {_network_label(cfg)}")
+    fig.suptitle(
+        f"Uncertainty and model diagnostics per pixel (LOS), primary run: {_network_label(cfg)}"
+    )
     fig.savefig(out)
     plt.close(fig)
 
@@ -141,7 +212,9 @@ def point_series(cfg, out):
     with open(cfg.results_dir / "points.csv") as fh:
         pts = {r["point"]: r for r in csv.DictReader(fh)}
     keys = [k for k in cfg.points if any(r["point"] == k for r in ts)]
-    fig, axes = plt.subplots(len(keys), 1, figsize=(10, 2.6 * len(keys)), sharex=True, constrained_layout=True)
+    fig, axes = plt.subplots(
+        len(keys), 1, figsize=(10, 2.6 * len(keys)), sharex=True, constrained_layout=True
+    )
     any_gap = False
     for ax, k in zip(np.atleast_1d(axes), keys):
         s = [r for r in ts if r["point"] == k]
@@ -150,17 +223,53 @@ def point_series(cfg, out):
         ts_dates = _dec_to_dt([float(r["t"]) for r in s])
         for e in range(1, len(s)):
             if s[e].get("gap_before") == "1":
-                ax.axvspan(ts_dates[e - 1], ts_dates[e], color=GREY, alpha=0.35, lw=0,
-                           label="interval no valid pair spans in some pixels (free offset)" if not any_gap else None)
+                ax.axvspan(
+                    ts_dates[e - 1],
+                    ts_dates[e],
+                    color=GREY,
+                    alpha=0.35,
+                    lw=0,
+                    label="interval no valid pair spans in some pixels (free offset)"
+                    if not any_gap
+                    else None,
+                )
                 any_gap = True
-        ax.fill_between(tb, [float(r["pi95_lo"]) for r in b], [float(r["pi95_hi"]) for r in b], color=BLUE, alpha=0.12, lw=0, label="95 % prediction band")
-        ax.fill_between(tb, [float(r["ci95_lo"]) for r in b], [float(r["ci95_hi"]) for r in b], color=BLUE, alpha=0.35, lw=0, label="95 % band of fit (block bootstrap, calibrated)")
-        ax.plot(ts_dates, [float(r["disp_los_mm"]) for r in s], ".", color="black", ms=3.5, label="SBAS epochs")
-        ax.plot(tb, [float(r["fit_mm"]) for r in b], color=ORANGE, lw=1.6, label="linear + seasonal fit")
+        ax.fill_between(
+            tb,
+            [float(r["pi95_lo"]) for r in b],
+            [float(r["pi95_hi"]) for r in b],
+            color=BLUE,
+            alpha=0.12,
+            lw=0,
+            label="95 % prediction band",
+        )
+        ax.fill_between(
+            tb,
+            [float(r["ci95_lo"]) for r in b],
+            [float(r["ci95_hi"]) for r in b],
+            color=BLUE,
+            alpha=0.35,
+            lw=0,
+            label="95 % band of fit (block bootstrap, calibrated)",
+        )
+        ax.plot(
+            ts_dates,
+            [float(r["disp_los_mm"]) for r in s],
+            ".",
+            color="black",
+            ms=3.5,
+            label="SBAS epochs",
+        )
+        ax.plot(
+            tb, [float(r["fit_mm"]) for r in b], color=ORANGE, lw=1.6, label="linear + seasonal fit"
+        )
         p = pts[k]
         sig = max(float(p["v_los_sigma_formal"]), float(p["v_los_sigma_boot"]))
-        ax.set_title(f"{p['label']}: v_LOS = {float(p['v_los']):.1f} +/- {1.96 * sig:.1f} mm/yr (95 %, noise only), "
-                     f"vertical approx. {float(p['v_vert']):.0f} mm/yr", fontsize=10)
+        ax.set_title(
+            f"{p['label']}: v_LOS = {float(p['v_los']):.1f} +/- {1.96 * sig:.1f} mm/yr (95 %, noise only), "
+            f"vertical approx. {float(p['v_vert']):.0f} mm/yr",
+            fontsize=10,
+        )
         ax.set_ylabel("LOS disp. [mm]")
         ax.grid(alpha=0.3)
     handles, labels = [], []
@@ -171,8 +280,10 @@ def point_series(cfg, out):
                 labels.append(lab)
     fig.legend(handles, labels, loc="outside lower center", fontsize=8, ncol=3, frameon=False)
     np.atleast_1d(axes)[-1].set_xlabel("Date")
-    fig.suptitle(f"Displacement time series at named points (median of pixels within 250 m, relative to first epoch), "
-                 f"{_network_label(cfg)}")
+    fig.suptitle(
+        f"Displacement time series at named points (median of pixels within 250 m, relative to first epoch), "
+        f"{_network_label(cfg)}"
+    )
     fig.savefig(out)
     plt.close(fig)
 
@@ -180,7 +291,13 @@ def point_series(cfg, out):
 def histogram(cfg, maps, out):
     v = maps["v_vert"][np.isfinite(maps["v_vert"])]
     fig, ax = plt.subplots(figsize=(8, 4.2), constrained_layout=True)
-    ax.hist(v, bins=np.arange(np.floor(v.min() / 10) * 10, np.ceil(v.max() / 5) * 5 + 5.1, 5), color=BLUE, edgecolor="white", lw=0.3)
+    ax.hist(
+        v,
+        bins=np.arange(np.floor(v.min() / 10) * 10, np.ceil(v.max() / 5) * 5 + 5.1, 5),
+        color=BLUE,
+        edgecolor="white",
+        lw=0.3,
+    )
     ax.set_yscale("log")
     for q, ls, name in ((1, "--", "1st percentile"), (50, ":", "median")):
         x = np.percentile(v, q)
@@ -188,8 +305,10 @@ def histogram(cfg, maps, out):
     ax.axvline(0, color="black", lw=0.8)
     ax.set_xlabel("Vertical velocity (approx.) [mm/yr]")
     ax.set_ylabel("Pixels (0.001 deg) [count, log]")
-    ax.set_title(f"Distribution of vertical velocity, primary run ({_network_label(cfg)}), {v.size:,} pixels, "
-                 f"{cfg.start:%Y-%m}..{cfg.end:%Y-%m}")
+    ax.set_title(
+        f"Distribution of vertical velocity, primary run ({_network_label(cfg)}), {v.size:,} pixels, "
+        f"{cfg.start:%Y-%m}..{cfg.end:%Y-%m}"
+    )
     ax.legend()
     fig.savefig(out)
     plt.close(fig)
@@ -233,7 +352,15 @@ def network_graph(cfg, ts, out):
     extra = sorted({d for p in unused_long for d in parse_pair(p)} - set(eps))
     ax.plot(eps, [bl.get(f"{e:%Y%m%d}", np.nan) for e in eps], "o", color="black", ms=3, zorder=4)
     if extra:
-        ax.plot(extra, [bl.get(f"{e:%Y%m%d}", np.nan) for e in extra], "o", mfc="white", mec="black", ms=3.5, zorder=4)
+        ax.plot(
+            extra,
+            [bl.get(f"{e:%Y%m%d}", np.nan) for e in extra],
+            "o",
+            mfc="white",
+            mec="black",
+            ms=3.5,
+            zorder=4,
+        )
     ax.plot([], [], color=GREY, label=f"short pairs, 6-48 d ({n_s})")
     if n_l:
         ax.plot([], [], color=BLUE, label=f"~1-year pairs ({n_l})")
@@ -242,11 +369,21 @@ def network_graph(cfg, ts, out):
     ax.plot([], [], color=ORANGE, ls="--", label=f"dropped by loop closure ({n_d})")
     ax.plot([], [], "o", color="black", ms=3, label=f"epochs ({len(eps)})")
     if extra:
-        ax.plot([], [], "o", mfc="white", mec="black", ms=3.5, label=f"epochs only in 1-year pairs ({len(extra)})")
+        ax.plot(
+            [],
+            [],
+            "o",
+            mfc="white",
+            mec="black",
+            ms=3.5,
+            label=f"epochs only in 1-year pairs ({len(extra)})",
+        )
     ax.set_xlabel("Acquisition date")
     ax.set_ylabel("Perpendicular baseline [m]")
-    ax.set_title(f"Interferogram network of the primary run, {_network_label(cfg)} "
-                 f"({n_c} candidate pairs rejected for AOI coverage not shown)")
+    ax.set_title(
+        f"Interferogram network of the primary run, {_network_label(cfg)} "
+        f"({n_c} candidate pairs rejected for AOI coverage not shown)"
+    )
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.13), fontsize=8, ncol=3, frameon=False)
     ax.grid(alpha=0.3)
     fig.savefig(out)
@@ -263,7 +400,14 @@ def loop_diagnostics(cfg, fm, run_ref, out):
     for d in shown:
         sel = dt == d
         if sel.sum() >= 5:
-            ax.plot(np.full(sel.sum(), d) + np.random.default_rng(0).uniform(-1, 1, sel.sum()), bias[sel], ".", color=BLUE, ms=3, alpha=0.6)
+            ax.plot(
+                np.full(sel.sum(), d) + np.random.default_rng(0).uniform(-1, 1, sel.sum()),
+                bias[sel],
+                ".",
+                color=BLUE,
+                ms=3,
+                alpha=0.6,
+            )
             ax.plot(d, np.median(bias[sel]), "_", color=ORANGE, ms=18, mew=2.5)
     ax.axhline(0, color="black", lw=0.8)
     ax.set_xscale("log")
@@ -292,12 +436,30 @@ def sensitivity_plot(cfg, out):
     keys = list(cfg.points)
     fig, ax = plt.subplots(figsize=(10, 4.2), constrained_layout=True)
     width = 0.8 / len(rows)
-    palette = {"primary": ORANGE, "short_only": BLUE, "with_annual": BLUE, "no_6day": "#0d3b73", "gacos_on": "black", "gacos_off": "black"}
+    palette = {
+        "primary": ORANGE,
+        "short_only": BLUE,
+        "with_annual": BLUE,
+        "no_6day": "#0d3b73",
+        "gacos_on": "black",
+        "gacos_off": "black",
+    }
     greys = iter(["#c8c8c8", "#9a9a9a", "#6e6e6e"])
     colors = [palette.get(r["run"]) or next(greys) for r in rows]
     for i, r in enumerate(rows):
-        vals = [float(r[f"v_vert_{k}"]) if r[f"v_vert_{k}"] not in ("", "None") else np.nan for k in keys]
-        ax.bar(np.arange(len(keys)) + (i - (len(rows) - 1) / 2) * width, vals, width, color=colors[i], label=r["run"], edgecolor="white", lw=0.4)
+        vals = [
+            float(r[f"v_vert_{k}"]) if r[f"v_vert_{k}"] not in ("", "None") else np.nan
+            for k in keys
+        ]
+        ax.bar(
+            np.arange(len(keys)) + (i - (len(rows) - 1) / 2) * width,
+            vals,
+            width,
+            color=colors[i],
+            label=r["run"],
+            edgecolor="white",
+            lw=0.4,
+        )
     ax.axhline(0, color="black", lw=0.8)
     ax.set_xticks(np.arange(len(keys)), [cfg.points[k].label for k in keys])
     ax.set_ylabel("Vertical velocity [mm/yr]")
@@ -317,23 +479,35 @@ def annual_residuals_plot(cfg, out):
     lo = np.array([float(r["bin_lo_fringes"]) for r in rows])
     hi = np.array([float(r["bin_hi_fringes"]) for r in rows])
     fig, ax = plt.subplots(figsize=(10, 4.4), constrained_layout=True)
-    styles = {"slow": (BLUE, "stable pixels, " + chk["slow_class"]), "fast": (ORANGE, "fast pixels, " + chk["fast_class"])}
+    styles = {
+        "slow": (BLUE, "stable pixels, " + chk["slow_class"]),
+        "fast": (ORANGE, "fast pixels, " + chk["fast_class"]),
+    }
     for k, (col, lab) in styles.items():
         if f"fraction_{k}" not in rows[0]:
             continue
         f = np.array([float(r[f"fraction_{k}"]) for r in rows])
         c = chk["classes"][k]
-        ax.stairs(np.where(f > 0, f, np.nan), np.append(lo, hi[-1]), color=col, lw=1.6,
-                  label=f"{lab}: {c['pixels']:,} pixels, {c['pixel_pair_values']:,} values")
+        ax.stairs(
+            np.where(f > 0, f, np.nan),
+            np.append(lo, hi[-1]),
+            color=col,
+            lw=1.6,
+            label=f"{lab}: {c['pixels']:,} pixels, {c['pixel_pair_values']:,} values",
+        )
     for n in range(-2, 4):
         ax.axvline(n, color="black", lw=0.6, ls=":")
     ax.set_yscale("log")
     ax.set_ylim(1e-5, 1)
     ax.set_xlim(lo[0], hi[-1])
-    ax.set_xlabel(f"1-year pair minus short-pair prediction [fringes, 1 fringe = {chk['fringe_mm']} mm LOS; "
-                  "positive = less subsidence in the 1-year pair]")
+    ax.set_xlabel(
+        f"1-year pair minus short-pair prediction [fringes, 1 fringe = {chk['fringe_mm']} mm LOS; "
+        "positive = less subsidence in the 1-year pair]"
+    )
     ax.set_ylabel("Fraction of values per 0.05-fringe bin")
-    ax.set_title(f"Residuals of {chk['annual_pairs_compared']} one-year interferograms against the short-pair-only time series")
+    ax.set_title(
+        f"Residuals of {chk['annual_pairs_compared']} one-year interferograms against the short-pair-only time series"
+    )
     ax.legend(loc="upper right", fontsize=8)
     ax.grid(alpha=0.3, axis="y")
     fig.savefig(out)

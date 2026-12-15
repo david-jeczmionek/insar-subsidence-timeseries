@@ -54,9 +54,14 @@ def load(path: str | Path) -> Config:
     path = Path(path)
     raw = tomllib.loads(path.read_text())
     a = raw["aoi"]
-    refs = {k: Site(k, v["label"], v["lon"], v["lat"], v.get("half_size_deg", 0.005)) for k, v in raw["references"].items()}
+    refs = {
+        k: Site(k, v["label"], v["lon"], v["lat"], v.get("half_size_deg", 0.005))
+        for k, v in raw["references"].items()
+    }
     pts = {k: Site(k, v["label"], v["lon"], v["lat"]) for k, v in raw["points"].items()}
-    data_root = Path(os.environ.get("INSAR_TS_DATA", Path.home() / "data" / "insar-subsidence-timeseries"))
+    data_root = Path(
+        os.environ.get("INSAR_TS_DATA", Path.home() / "data" / "insar-subsidence-timeseries")
+    )
     return Config(
         raw=raw,
         frame=raw["frame"]["id"],

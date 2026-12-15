@@ -46,7 +46,9 @@ def _json_default(o):
 
 
 def _round(x, nd=2):
-    return None if x is None or not np.isfinite(x) else round(float(x), nd) + 0.0  # + 0.0 turns -0.0 into 0.0
+    return (
+        None if x is None or not np.isfinite(x) else round(float(x), nd) + 0.0
+    )  # + 0.0 turns -0.0 into 0.0
 
 
 def in_period(cfg: Config, pair: str) -> bool:
@@ -96,7 +98,9 @@ def transient_failures(metas: dict[str, dict]) -> dict[str, str]:
     return {p: m.get("error", "") for p, m in sorted(metas.items()) if m.get("transient")}
 
 
-def fetch(cfg: Config, workers: int = 4, skip_gacos: bool = False, accept_read_errors: bool = False) -> None:
+def fetch(
+    cfg: Config, workers: int = 4, skip_gacos: bool = False, accept_read_errors: bool = False
+) -> None:
     """Choose the network from what LiCSAR has processed and download AOI crops.
 
     The network table is written before the GACOS delays are fetched, so the
@@ -119,16 +123,39 @@ def fetch(cfg: Config, workers: int = 4, skip_gacos: bool = False, accept_read_e
     print(f"{len(available)} pairs processed by LiCSAR in {cfg.start}..{cfg.end}")
 
     n = cfg.section("network")
-    rules = {k: n[k] for k in ("n_short", "short_max_days", "long_target_days", "long_tolerance_days", "long_every", "long_per_epoch")}
+    rules = {
+        k: n[k]
+        for k in (
+            "n_short",
+            "short_max_days",
+            "long_target_days",
+            "long_tolerance_days",
+            "long_every",
+            "long_per_epoch",
+        )
+    }
     rejected: set[str] = set()
     metas: dict[str, dict] = {}
     for it in range(10):
         sel, kinds = select_pairs([p for p in available if p not in rejected], **rules)
         todo = [p for p in sel if p not in metas]
-        metas.update(download_pairs(cfg.frame, todo, grid, d / "ifg", fm["footprint"], n["min_coverage"], workers, accept_read_errors))
+        metas.update(
+            download_pairs(
+                cfg.frame,
+                todo,
+                grid,
+                d / "ifg",
+                fm["footprint"],
+                n["min_coverage"],
+                workers,
+                accept_read_errors,
+            )
+        )
         bad = coverage_rejections(sel, metas, n["min_coverage"])
-        print(f"iteration {it}: {len(sel)} pairs selected, {len(bad - rejected)} newly rejected (coverage or permanent read error)",
-              flush=True)
+        print(
+            f"iteration {it}: {len(sel)} pairs selected, {len(bad - rejected)} newly rejected (coverage or permanent read error)",
+            flush=True,
+        )
         if bad <= rejected:
             break
         rejected |= bad
@@ -136,8 +163,10 @@ def fetch(cfg: Config, workers: int = 4, skip_gacos: bool = False, accept_read_e
     if failed:
         for p, err in failed.items():
             print(f"  read failed: {p}: {err}")
-        raise SystemExit(f"{len(failed)} pairs could not be read after retries; results/ not updated. Rerun fetch to retry them, "
-                         "or pass --accept-read-errors to treat them as rejected (this changes the network).")
+        raise SystemExit(
+            f"{len(failed)} pairs could not be read after retries; results/ not updated. Rerun fetch to retry them, "
+            "or pass --accept-read-errors to treat them as rejected (this changes the network)."
+        )
 
     sel_kind = dict(zip(sel, kinds))
     net = Network.from_names(sel, kinds)
@@ -163,7 +192,11 @@ def fetch(cfg: Config, workers: int = 4, skip_gacos: bool = False, accept_read_e
         w.writerows(rows)
 
     def summary(gmeta: list[dict]) -> None:
-        crops = [d / "frame_meta.npz", *(d / "ifg" / f"{p}.npz" for p in metas), *(d / "gacos" / f"{e}.npz" for e in epochs)]
+        crops = [
+            d / "frame_meta.npz",
+            *(d / "ifg" / f"{p}.npz" for p in metas),
+            *(d / "gacos" / f"{e}.npz" for e in epochs),
+        ]
         _write_json(
             cfg.results_dir / "download_summary.json",
             {
@@ -175,7 +208,9 @@ def fetch(cfg: Config, workers: int = 4, skip_gacos: bool = False, accept_read_e
                 "pairs_downloaded": len(metas),
                 "pairs_rejected_coverage": sum("error" not in metas[p] for p in rejected),
                 "pairs_rejected_read_error": sorted(p for p in rejected if "error" in metas[p]),
-                "files_with_shifted_geotransform": sum(m.get("grid_unw") == "shifted" for m in metas.values()),
+                "files_with_shifted_geotransform": sum(
+                    m.get("grid_unw") == "shifted" for m in metas.values()
+                ),
                 "pairs_selected": len(sel),
                 "epochs_selected": net.n_epochs,
                 "gacos_epochs_downloaded": sum("url" in m for m in gmeta),
@@ -196,8 +231,10 @@ def fetch(cfg: Config, workers: int = 4, skip_gacos: bool = False, accept_read_e
         # next fetch. Exit non-zero, as for interferograms, so the gacos_on run never silently corrects fewer pairs.
         gfailed = [m["epoch"] for m in gmeta if "error" in m and m["error"] != "no GACOS"]
         if gfailed:
-            raise SystemExit(f"{len(gfailed)} GACOS epochs could not be read after retries ({', '.join(gfailed)}); "
-                             "rerun fetch to retry them. Until then the gacos_on run corrects fewer pairs.")
+            raise SystemExit(
+                f"{len(gfailed)} GACOS epochs could not be read after retries ({', '.join(gfailed)}); "
+                "rerun fetch to retry them. Until then the gacos_on run corrects fewer pairs."
+            )
 
 
 # --------------------------------------------------------------------------- process
@@ -271,7 +308,12 @@ def process(cfg: Config, spec: RunSpec) -> dict:
 
     net = selected_network(cfg, spec.network)
     unw, coh = load_stack(cfg, net)
-    stats: dict = {"run": spec.name, "reference": spec.reference, "gacos": spec.gacos, "network": spec.network}
+    stats: dict = {
+        "run": spec.name,
+        "reference": spec.reference,
+        "gacos": spec.gacos,
+        "network": spec.network,
+    }
     stats["pairs_input"] = net.n_pairs
     stats["epochs_input"] = net.n_epochs
     coh_mean = np.nanmean(coh, axis=0)
@@ -314,7 +356,9 @@ def process(cfg: Config, spec: RunSpec) -> dict:
                     std_after.append(float(np.std(after[ok] - ra)))
                     if net.dt_days[k] <= 12:
                         x = corr.ravel()[ok] - corr.ravel()[ok].mean()
-                        slopes.append(float(np.dot(x, before[ok] - before[ok].mean()) / np.dot(x, x)))
+                        slopes.append(
+                            float(np.dot(x, before[ok] - before[ok].mean()) / np.dot(x, x))
+                        )
                     unw[k] -= corr
                     applied[k] = True
         sb, sa = np.array(std_before), np.array(std_after)
@@ -324,7 +368,9 @@ def process(cfg: Config, spec: RunSpec) -> dict:
         stats["gacos_median_std_after_rad"] = _round(np.median(sa), 3)
         stats["gacos_sign_check_pairs_le_12d"] = len(slopes)
         stats["gacos_sign_check_median_slope"] = _round(np.median(slopes), 3) if slopes else None
-        stats["gacos_sign_check_fraction_positive"] = _round(np.mean(np.array(slopes) > 0), 3) if slopes else None
+        stats["gacos_sign_check_fraction_positive"] = (
+            _round(np.mean(np.array(slopes) > 0), 3) if slopes else None
+        )
         np.savez_compressed(run_dir / "gacos_std.npz", before=sb, after=sa, applied=applied)
 
     med, frac = ref_values(unw)
@@ -365,9 +411,13 @@ def process(cfg: Config, spec: RunSpec) -> dict:
     )
     stats["loops_pass2"] = int(len(tri2))
     stats["loop_rms_median_rad"] = _round(np.nanmedian(res2.loop_rms), 3) if len(tri2) else None
-    stats["loop_rms_p95_rad"] = _round(np.nanpercentile(res2.loop_rms, 95), 3) if len(tri2) else None
+    stats["loop_rms_p95_rad"] = (
+        _round(np.nanpercentile(res2.loop_rms, 95), 3) if len(tri2) else None
+    )
     stats["loop_bias_median_rad_by_long_leg_days"] = {
-        str(int(d)): _round(np.median(res2.loop_bias[dt_loop == d]), 3) for d in np.unique(dt_loop) if (dt_loop == d).sum() >= 5
+        str(int(d)): _round(np.median(res2.loop_bias[dt_loop == d]), 3)
+        for d in np.unique(dt_loop)
+        if (dt_loop == d).sum() >= 5
     }
     del unw
 
@@ -388,12 +438,16 @@ def process(cfg: Config, spec: RunSpec) -> dict:
     # 6. NSBAS inversion in LOS millimetres (positive towards the satellite)
     disp = -ph * cfg.mm_per_rad
     del ph
-    inv = invert_nsbas(disp, net2, gamma=cfg.section("inversion")["gamma"], min_ifg=int(0.5 * net2.n_epochs))
+    inv = invert_nsbas(
+        disp, net2, gamma=cfg.section("inversion")["gamma"], min_ifg=int(0.5 * net2.n_epochs)
+    )
     good = np.isfinite(inv.cum).all(axis=0) & pix_ok
     stats["pixels_inverted"] = int(good.sum())
     stats["pixels_with_gaps"] = int((inv.n_gap[good] > 0).sum())
     gapped = good & (inv.n_gap > 0)
-    stats["gap_days_median_where_gaps"] = _round(np.median(inv.gap_days[gapped]), 1) if gapped.any() else None
+    stats["gap_days_median_where_gaps"] = (
+        _round(np.median(inv.gap_days[gapped]), 1) if gapped.any() else None
+    )
     stats["median_ifg_misfit_mm"] = _round(np.nanmedian(inv.resid_rms[good]), 2)
     cum = np.where(good[None], inv.cum, np.nan).astype(np.float32)
 
@@ -478,7 +532,7 @@ def fit_run(cfg: Config, spec: RunSpec, save_points: bool = False) -> dict:
     v = maps["v_los"][good]
     vv = maps["v_vert"][good]
     sf, sb = maps["v_los_sigma_formal"], maps["v_los_sigma_boot"]
-    # what the formal sigma would be if the line-bridged epochs counted as data (the earlier fit)
+    # what the formal sigma would be if the line-bridged epochs counted as data (the fit without gap offsets)
     bridged = fit_wls(t, D[:, gapped], w, step)
     summary = {
         "run": spec.name,
@@ -501,7 +555,9 @@ def fit_run(cfg: Config, spec: RunSpec, save_points: bool = False) -> dict:
         "sigma_boot_raw_median": _round(np.median(maps["v_los_sigma_boot_raw"][good]), 2),
         "sigma_boot_over_formal_median": _round(np.median(sb[good] / sf[good]), 2),
         "sigma_conservative_median": _round(np.median(np.fmax(sf, sb)[good]), 2),
-        "boot_white_noise_ratio_no_gap_design": _round(np.median(f["boot_white_noise_ratio"][good & (n_gap == 0)]), 3),
+        "boot_white_noise_ratio_no_gap_design": _round(
+            np.median(f["boot_white_noise_ratio"][good & (n_gap == 0)]), 3
+        ),
         "sigma_formal_median_by_gap_count": {
             f"{lo}" if lo == hi else f"{lo}+" if hi > 100 else f"{lo}-{hi}": {
                 "pixels": int(np.sum(good & (n_gap >= lo) & (n_gap <= hi))),
@@ -511,10 +567,16 @@ def fit_run(cfg: Config, spec: RunSpec, save_points: bool = False) -> dict:
             for lo, hi in GAP_CLASSES
             if np.any(good & (n_gap >= lo) & (n_gap <= hi))
         },
-        "sigma_formal_median_gap_pixels_if_bridged_epochs_counted": _round(np.median(bridged.sigma("velocity")), 2) if gapped.any() else None,
+        "sigma_formal_median_gap_pixels_if_bridged_epochs_counted": _round(
+            np.median(bridged.sigma("velocity")), 2
+        )
+        if gapped.any()
+        else None,
         "r2_median": _round(np.median(maps["r2"][good]), 3),
         "r2_median_where_abs_v_los_gt_50": _round(np.median(maps["r2"][good][np.abs(v) > 50]), 3),
-        "bootstrap_diagnostics": _bootstrap_diagnostics(t, D[:, good & (n_gap == 0)], w, step, mc["seed"]),
+        "bootstrap_diagnostics": _bootstrap_diagnostics(
+            t, D[:, good & (n_gap == 0)], w, step, mc["seed"]
+        ),
         "seasonal_amp_median_mm": _round(np.median(maps["seasonal_amp"][good]), 2),
         "resid_std_median_mm": _round(np.median(maps["resid_std"][good]), 2),
         "resid_std_unweighted_median_mm": _round(np.median(maps["resid_std_unweighted"][good]), 2),
@@ -524,9 +586,25 @@ def fit_run(cfg: Config, spec: RunSpec, save_points: bool = False) -> dict:
     gap_days = z["gap_days"].ravel()
     for key, site in cfg.points.items():
         sel = site_mask(lon, lat, site, radius_m=250).ravel() & good
-        rec = {"point": key, "label": site.label, "lon": site.lon, "lat": site.lat, "n_pixels": int(sel.sum())}
-        for k in ("v_los", "v_los_sigma_formal", "v_los_sigma_boot", "v_vert", "v_vert_sigma_formal", "v_vert_sigma_boot",
-                  "seasonal_amp", "peak_doy", "r2", "resid_std_unweighted"):
+        rec = {
+            "point": key,
+            "label": site.label,
+            "lon": site.lon,
+            "lat": site.lat,
+            "n_pixels": int(sel.sum()),
+        }
+        for k in (
+            "v_los",
+            "v_los_sigma_formal",
+            "v_los_sigma_boot",
+            "v_vert",
+            "v_vert_sigma_formal",
+            "v_vert_sigma_boot",
+            "seasonal_amp",
+            "peak_doy",
+            "r2",
+            "resid_std_unweighted",
+        ):
             rec[k] = _round(np.median(maps[k][sel]), 2) if sel.any() else None
         # pixels whose own valid pairs leave gaps: each gap gets a free offset in the fit
         rec["n_pixels_with_gaps"] = int((n_gap[sel] > 0).sum())
@@ -535,7 +613,9 @@ def fit_run(cfg: Config, spec: RunSpec, save_points: bool = False) -> dict:
         rows.append(rec)
         summary["points"][key] = rec
     if save_points:
-        summary["point_series"] = _point_series(cfg, D, uncovered, good, lon, lat, net, block, w, info["t_ref"])
+        summary["point_series"] = _point_series(
+            cfg, D, uncovered, good, lon, lat, net, block, w, info["t_ref"]
+        )
     _write_json(cfg.results_dir / "runs" / f"{spec.name}_fit.json", summary)
 
     if save_points:
@@ -543,7 +623,11 @@ def fit_run(cfg: Config, spec: RunSpec, save_points: bool = False) -> dict:
             wr = csv.DictWriter(fh, fieldnames=list(rows[0]))
             wr.writeheader()
             wr.writerows(rows)
-    print(json.dumps({k: v for k, v in summary.items() if k not in ("points", "point_series")}, indent=1))
+    print(
+        json.dumps(
+            {k: v for k, v in summary.items() if k not in ("points", "point_series")}, indent=1
+        )
+    )
     print(f"fit {spec.name}: {time.time() - t0:.0f}s")
     return summary
 
@@ -656,11 +740,15 @@ def _point_series(cfg, D, uncovered, good, lon, lat, net, block, w, t_ref) -> di
         gt = t[gaps[key] + 1]
         f1 = fit_wls(t, series[key][:, None], w, step, t_ref=t_ref, gap_times=gt)
         fits[key] = f1
-        reps = block_bootstrap_params(f1, series[key][:, None], np.array([0]), block, n_boot=2000, seed=1)[:, :, 0]
+        reps = block_bootstrap_params(
+            f1, series[key][:, None], np.array([0]), block, n_boot=2000, seed=1
+        )[:, :, 0]
         Xg = design_matrix(tg, t_ref, step, gt)
         pred = Xg @ f1.params[:, 0]
         # raw bootstrap deviations divided by their white-noise ratio, per time on the grid
-        dev = np.percentile(reps @ Xg.T - pred, [2.5, 97.5], axis=0) / white_noise_boot_ratio(f1, block, rows=Xg)
+        dev = np.percentile(reps @ Xg.T - pred, [2.5, 97.5], axis=0) / white_noise_boot_ratio(
+            f1, block, rows=Xg
+        )
         lo, hi = pred + dev[0], pred + dev[1]
         # prediction band adds residual scatter (per-epoch weights normalised to mean 1)
         s = float(np.sqrt(f1.sigma2[0]))
@@ -718,8 +806,11 @@ def _point_series(cfg, D, uncovered, good, lon, lat, net, block, w, t_ref) -> di
     # per-pixel sigmas spatially correlated; a difference of two points cancels the shared part
     keys = list(series)
     res = {k: series[k] - fits[k].predict()[:, 0] for k in keys}
-    out["residual_correlation"] = {f"{a}-{b}": _round(np.corrcoef(res[a], res[b])[0, 1], 2)
-                                   for i, a in enumerate(keys) for b in keys[i + 1 :]}
+    out["residual_correlation"] = {
+        f"{a}-{b}": _round(np.corrcoef(res[a], res[b])[0, 1], 2)
+        for i, a in enumerate(keys)
+        for b in keys[i + 1 :]
+    }
     out["differences"] = {}
     for i, a in enumerate(keys):
         for b in keys[i + 1 :]:
@@ -731,6 +822,8 @@ def _point_series(cfg, D, uncovered, good, lon, lat, net, block, w, t_ref) -> di
                 "v_los": _round(fd.get("velocity")[0], 2),
                 "v_los_sigma_formal": _round(fd.sigma("velocity")[0], 2),
                 "v_los_sigma_boot": _round(bd["std"][0] / white_noise_boot_ratio(fd, block)[0], 2),
-                "v_los_sigma_formal_if_independent": _round(np.hypot(fits[a].sigma("velocity")[0], fits[b].sigma("velocity")[0]), 2),
+                "v_los_sigma_formal_if_independent": _round(
+                    np.hypot(fits[a].sigma("velocity")[0], fits[b].sigma("velocity")[0]), 2
+                ),
             }
     return out

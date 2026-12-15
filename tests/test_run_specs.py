@@ -42,7 +42,8 @@ def test_sensitivity_runs_change_one_choice(network):
     names = [r.name for r in runs]
     assert len(set(names)) == len(names)
     assert all(_changes(r, primary) == 1 for r in runs[1:])
-    # the 1-year pairs are toggled in exactly one run, and the cycle check pairs it with the short-only run
+    # the 1-year pairs are toggled in exactly one run, and the cycle check pairs it with
+    # the short-only run
     with_annual, short = annual_pair_runs(primary)
     by_name = {r.name: r for r in runs}
     assert by_name[with_annual].network == "full" and by_name[short].network == "short_only"

@@ -64,7 +64,12 @@ def frame_grid(frame: str, bbox: tuple[float, float, float, float]) -> Grid:
 
     with rasterio.open("/vsicurl/" + licsar.metadata_url(frame, "geo.U.tif")) as ds:
         win = from_bounds(*bbox, transform=ds.transform).round_offsets().round_lengths()
-        return Grid(tuple(ds.transform)[:6], ds.width, ds.height, (int(win.col_off), int(win.row_off), int(win.width), int(win.height)))
+        return Grid(
+            tuple(ds.transform)[:6],
+            ds.width,
+            ds.height,
+            (int(win.col_off), int(win.row_off), int(win.width), int(win.height)),
+        )
 
 
 def check_grid(ds, grid: Grid) -> str:
@@ -162,7 +167,10 @@ def download_pairs(
             return {"pair": p, "error": str(exc), "coverage": 0.0, "transient": True}
 
     def one_with_retry(p, attempts: int = 3):
-        """Retry transient HTTP/TIFF read failures; a pair that still fails is not cached (unless accepted)."""
+        """Retry transient HTTP/TIFF read failures.
+
+        A pair that still fails is not cached unless read errors are accepted.
+        """
         for k in range(attempts):
             meta = one(p)
             if not meta.get("transient"):
@@ -180,12 +188,17 @@ def download_pairs(
         for k, m in enumerate(ex.map(one_with_retry, sorted(pairs))):
             metas[m["pair"]] = m
             if k % 25 == 0:
-                print(f"pairs {k + 1}/{len(pairs)} {m['pair']} coverage={m.get('coverage', 0):.2f} "
-                      f"{m.get('error', '')} [{time.time() - t0:.0f}s]", flush=True)
+                print(
+                    f"pairs {k + 1}/{len(pairs)} {m['pair']} coverage={m.get('coverage', 0):.2f} "
+                    f"{m.get('error', '')} [{time.time() - t0:.0f}s]",
+                    flush=True,
+                )
     return metas
 
 
-def download_gacos(frame: str, epochs: list[str], grid: Grid, out_dir: Path, workers: int = 4) -> list[dict]:
+def download_gacos(
+    frame: str, epochs: list[str], grid: Grid, out_dir: Path, workers: int = 4
+) -> list[dict]:
     """GACOS slant total delay [rad] per epoch, as published by LiCSAR."""
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -220,7 +233,12 @@ def download_metadata(frame: str, bbox, out_dir: Path) -> Grid:
     f = out_dir / "frame_meta.npz"
     if f.exists():
         info = json.loads(str(np.load(f)["meta"]))
-        grid = Grid(tuple(info["grid_transform"]), info["grid_width"], info["grid_height"], tuple(info["window"]))
+        grid = Grid(
+            tuple(info["grid_transform"]),
+            info["grid_width"],
+            info["grid_height"],
+            tuple(info["window"]),
+        )
     else:
         grid = frame_grid(frame, bbox)
         arrays = {}

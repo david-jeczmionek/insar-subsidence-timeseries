@@ -21,7 +21,12 @@ def _series(n_pix=500, noise=2.0, seed=0, step=None):
     v = rng.uniform(-300, 10, n_pix)
     A = rng.uniform(-8, 8, n_pix)
     B = rng.uniform(-8, 8, n_pix)
-    D = 5 + np.outer(t - t.mean(), v) + np.outer(np.sin(2 * np.pi * t), A) + np.outer(np.cos(2 * np.pi * t), B)
+    D = (
+        5
+        + np.outer(t - t.mean(), v)
+        + np.outer(np.sin(2 * np.pi * t), A)
+        + np.outer(np.cos(2 * np.pi * t), B)
+    )
     if step is not None:
         D += np.outer(t >= step, np.full(n_pix, -15.0))
     D += rng.normal(0, noise, D.shape)
@@ -102,8 +107,8 @@ def _irregular_epochs(n=98, seed=3):
 
 
 def test_block_bootstrap_white_noise_baseline():
-    # heteroscedastic white noise: the formal sigma is right, the raw 10-epoch block bootstrap reads low,
-    # and dividing by the exact white-noise ratio brings it back
+    # heteroscedastic white noise: the formal sigma is right, the raw 10-epoch block
+    # bootstrap reads low, and dividing by the exact white-noise ratio brings it back
     rng = np.random.default_rng(11)
     t = _irregular_epochs()
     w = rng.uniform(0.2, 3.0, t.size)
@@ -120,12 +125,17 @@ def test_block_bootstrap_white_noise_baseline():
     assert 0.9 < np.median(boot["std"] / ratio) / sd_true < 1.1
     # the analytic ratio matches the Monte Carlo one (root-mean-square over pixels)
     assert abs(np.sqrt(np.mean(boot["std"] ** 2)) / sd_true - ratio) < 0.04
-    assert white_noise_boot_ratio(fit, 1)[0] > white_noise_boot_ratio(fit, 10)[0] > white_noise_boot_ratio(fit, 20)[0]
+    assert (
+        white_noise_boot_ratio(fit, 1)[0]
+        > white_noise_boot_ratio(fit, 10)[0]
+        > white_noise_boot_ratio(fit, 20)[0]
+    )
 
 
 def test_gap_offsets_give_calibrated_sigma():
-    # a mid-series interval no pair spans: NSBAS bridges it with a line, which is wrong by up to the
-    # seasonal amplitude. A free offset across it removes that error, and its sigma covers the noise.
+    # a mid-series interval no pair spans: NSBAS bridges it with a line, which is wrong by
+    # up to the seasonal amplitude. A free offset across it removes that error, and its
+    # sigma covers the noise.
     eps = make_epochs(date(2019, 1, 1), 120)
     s = make_stack(eps, n_pix=2000, noise_mm=3.0, seed=21, break_network_after=60)
     inv = invert_nsbas(s.disp, s.net)

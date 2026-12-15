@@ -3,8 +3,9 @@ from insar_ts import licsar
 LINK_FILE = (
     "<a href='https://data.ceda.ac.uk/neodc/comet/data/licsar_products/78/078A_07049_131313/"
     "20190106_20190112/20190106_20190112.geo.cc.tif'>20190106_20190112.geo.cc.tif</a><br />\n"
-    "<a href='https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products.public/78/078A_07049_131313/"
-    "interferograms/20190106_20190112/20190106_20190112.geo.unw.tif'>20190106_20190112.geo.unw.tif</a><br />\n"
+    "<a href='https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products.public/78/"
+    "078A_07049_131313/interferograms/20190106_20190112/20190106_20190112.geo.unw.tif'>"
+    "20190106_20190112.geo.unw.tif</a><br />\n"
 )
 
 LISTING = """
@@ -22,7 +23,10 @@ def test_parse_links_resolves_ceda_redirect():
 
 
 def test_parse_listing_with_and_without_slash():
-    assert licsar.parse_listing(LISTING, r"\d{8}_\d{8}") == ["20190106_20190112", "20190106_20190118"]
+    assert licsar.parse_listing(LISTING, r"\d{8}_\d{8}") == [
+        "20190106_20190112",
+        "20190106_20190118",
+    ]
 
 
 def test_parse_baselines():

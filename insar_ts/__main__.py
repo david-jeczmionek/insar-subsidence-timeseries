@@ -31,8 +31,12 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--config", default=str(config_mod.REPO / "config" / "mexico_city.toml"))
     ap.add_argument("--workers", type=int, default=4, help="parallel HTTP downloads")
     ap.add_argument("--skip-gacos", action="store_true", help="fetch: interferograms only")
-    ap.add_argument("--accept-read-errors", action="store_true",
-                    help="fetch: cache pairs that still fail after retries as rejected (changes the network) instead of stopping")
+    ap.add_argument(
+        "--accept-read-errors",
+        action="store_true",
+        help="fetch: cache pairs that still fail after retries as rejected "
+        "(changes the network) instead of stopping",
+    )
     args = ap.parse_args(argv)
     cfg = config_mod.load(args.config)
     cfg.results_dir.mkdir(parents=True, exist_ok=True)

@@ -212,6 +212,7 @@ git clone https://github.com/david-jeczmionek/insar-subsidence-timeseries.git
 cd insar-subsidence-timeseries
 make venv PYTHON=python3.11   # venv in .venv with the pinned numpy, matplotlib, rasterio, pytest, ruff
 make test                     # 48 synthetic-stack tests, no download, about 7 s
+make lint                     # ruff check and format check
 make all                      # fetch -> process -> fit -> sensitivity -> validate -> figures
 ```
 

@@ -13,7 +13,9 @@ MM_PER_RAD = 55.4658 / (4 * np.pi)
 
 
 def test_chain_recovers_velocity_with_injected_errors():
-    s = make_stack(make_epochs(date(2019, 1, 1), 150, gap=(70, 4)), n_pix=800, noise_mm=1.5, seed=11)
+    s = make_stack(
+        make_epochs(date(2019, 1, 1), 150, gap=(70, 4)), n_pix=800, noise_mm=1.5, seed=11
+    )
     ph = -s.disp / MM_PER_RAD
     rng = np.random.default_rng(0)
     # unwrapping errors: +-2 pi patches in 5 % of short pairs

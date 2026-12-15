@@ -25,16 +25,27 @@ def test_components_and_gaps():
 
 
 def test_triplets_found():
-    net = Network.from_names(["20200101_20200107", "20200107_20200113", "20200101_20200113", "20200113_20200119"])
+    net = Network.from_names(
+        ["20200101_20200107", "20200107_20200113", "20200101_20200113", "20200113_20200119"]
+    )
     tri = net.triplets()
     assert tri.shape == (1, 3)
     names = net.names
-    assert [names[k] for k in tri[0]] == ["20200101_20200107", "20200107_20200113", "20200101_20200113"]
+    assert [names[k] for k in tri[0]] == [
+        "20200101_20200107",
+        "20200107_20200113",
+        "20200101_20200113",
+    ]
 
 
 def test_select_pairs_short_and_long():
     eps = make_epochs(date(2019, 1, 1), 130)
-    names = [f"{a:%Y%m%d}_{b:%Y%m%d}" for i, a in enumerate(eps) for b in eps[i + 1 :] if (b - a).days <= 400]
+    names = [
+        f"{a:%Y%m%d}_{b:%Y%m%d}"
+        for i, a in enumerate(eps)
+        for b in eps[i + 1 :]
+        if (b - a).days <= 400
+    ]
     sel, kinds = select_pairs(names, n_short=3, long_every=4, long_per_epoch=2)
     dts = np.array([(b - a).days for a, b in map(parse_pair, sel)])
     kinds = np.array(kinds)

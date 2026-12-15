@@ -1,4 +1,6 @@
-"""Per-pixel trajectory model d(t) = a + v t + A sin(2 pi t) + B cos(2 pi t) [+ s H(t - t_s)] [+ gap offsets].
+"""Per-pixel trajectory model.
+
+d(t) = a + v t + A sin(2 pi t) + B cos(2 pi t) [+ s H(t - t_s)] [+ gap offsets]
 
 Pixels that share epochs, weights and design share the weighted least-squares
 operator, so it is computed once per design and applied to many pixels as a
@@ -48,7 +50,9 @@ def design_matrix(
     gap_times: np.ndarray | tuple = (),
     quadratic: bool = False,
 ) -> np.ndarray:
-    """Columns: 1, t - t_ref, sin(2 pi t), cos(2 pi t)[, H(t - t_step)][, H(t - g) per gap][, (t - t_ref)^2].
+    """Design matrix with columns 1, t - t_ref, sin(2 pi t), cos(2 pi t).
+
+    Optional columns follow: H(t - t_step), one H(t - g) per gap, (t - t_ref)^2.
 
     Seasonal terms use calendar time (decimal year) so the fitted phase is a
     day of year; the linear term is centred to decorrelate offset and rate.
@@ -63,8 +67,15 @@ def design_matrix(
     return np.column_stack(cols)
 
 
-def column_names(step_time: float | None = None, n_gaps: int = 0, quadratic: bool = False) -> list[str]:
-    return BASE_NAMES + (["step"] if step_time is not None else []) + [f"gap{k}" for k in range(n_gaps)] + (["quad"] if quadratic else [])
+def column_names(
+    step_time: float | None = None, n_gaps: int = 0, quadratic: bool = False
+) -> list[str]:
+    return (
+        BASE_NAMES
+        + (["step"] if step_time is not None else [])
+        + [f"gap{k}" for k in range(n_gaps)]
+        + (["quad"] if quadratic else [])
+    )
 
 
 @dataclass
@@ -97,7 +108,9 @@ class FitResult:
         amp = np.hypot(A, B)
         C = self.cov_unscaled
         with np.errstate(invalid="ignore", divide="ignore"):
-            var = self.sigma2 * (A**2 * C[ia, ia] + B**2 * C[ib, ib] + 2 * A * B * C[ia, ib]) / amp**2
+            var = (
+                self.sigma2 * (A**2 * C[ia, ia] + B**2 * C[ib, ib] + 2 * A * B * C[ia, ib]) / amp**2
+            )
         return amp, np.sqrt(var)
 
     def peak_day_of_year(self) -> np.ndarray:
@@ -199,11 +212,15 @@ def _selection(Hs: np.ndarray, idx: np.ndarray) -> np.ndarray:
     flat = (np.arange(n_boot)[:, None] * n + idx).ravel()
     S = np.empty((n_boot, Hs.shape[0], n))
     for q in range(Hs.shape[0]):
-        S[:, q] = np.bincount(flat, weights=np.tile(Hs[q], n_boot), minlength=n_boot * n).reshape(n_boot, n)
+        S[:, q] = np.bincount(flat, weights=np.tile(Hs[q], n_boot), minlength=n_boot * n).reshape(
+            n_boot, n
+        )
     return S
 
 
-def _selection_operators(fit: FitResult, block_len: int, n_boot: int, seed: int, idx: np.ndarray | None = None) -> np.ndarray:
+def _selection_operators(
+    fit: FitResult, block_len: int, n_boot: int, seed: int, idx: np.ndarray | None = None
+) -> np.ndarray:
     """S[b, q, j]: bootstrap replicate b of parameter q is params_q + sum_j S[b,q,j] u_j.
 
     u_j = e_j sqrt(w_j) are standardised residuals; replicate residual at
@@ -228,7 +245,10 @@ def block_bootstrap_velocity(
     chunk: int = 20_000,
     idx: np.ndarray | None = None,
 ) -> dict[str, np.ndarray]:
-    """Raw bootstrap standard deviation and 95 % interval of the velocity per pixel (not calibrated)."""
+    """Raw bootstrap standard deviation and 95 % interval of the velocity per pixel.
+
+    Not calibrated against the white-noise baseline.
+    """
     S = _selection_operators(fit, block_len, n_boot, seed, idx)[:, fit.names.index("velocity"), :]
     n_pix = D.shape[1]
     out = {k: np.full(n_pix, np.nan) for k in ("std", "p2.5", "p97.5")}
@@ -247,7 +267,12 @@ def block_bootstrap_velocity(
 
 
 def block_bootstrap_params(
-    fit: FitResult, D: np.ndarray, cols: np.ndarray, block_len: int, n_boot: int = 2000, seed: int = 0
+    fit: FitResult,
+    D: np.ndarray,
+    cols: np.ndarray,
+    block_len: int,
+    n_boot: int = 2000,
+    seed: int = 0,
 ) -> np.ndarray:
     """Full parameter replicates (n_boot, n_par, len(cols)) for a few pixels (time-series bands)."""
     S = _selection_operators(fit, block_len, n_boot, seed)
@@ -256,13 +281,15 @@ def block_bootstrap_params(
 
 
 def _residual_maker(fit: FitResult) -> np.ndarray:
-    """M = I - P with P the projection onto the weighted design: standardised residuals u = M eps."""
+    """Standardised residuals u = M eps, with M = I - P and P the weighted-design projection."""
     sw = np.sqrt(fit.weights)
     Xs = fit.X * sw[:, None]
     return np.eye(len(sw)) - Xs @ fit.cov_unscaled @ Xs.T
 
 
-def white_noise_boot_ratio(fit: FitResult, block_len: int, rows: np.ndarray | None = None) -> np.ndarray:
+def white_noise_boot_ratio(
+    fit: FitResult, block_len: int, rows: np.ndarray | None = None
+) -> np.ndarray:
     """Expected circular-block-bootstrap sigma / true sigma for white noise, per linear functional.
 
     For errors e_i ~ N(0, s^2 / w_i) the standardised residuals are u = M eps
@@ -291,13 +318,16 @@ def white_noise_boot_ratio(fit: FitResult, block_len: int, rows: np.ndarray | No
 
 
 def white_noise_residual_acf(fit: FitResult, lags) -> dict[int, float]:
-    """Expected lag-k autocorrelation of standardised residuals for white noise (fit artefact only)."""
+    """Expected lag-k autocorrelation of standardised residuals for white noise.
+
+    This is a fit artefact only: the projection M induces it, not the data.
+    """
     M = _residual_maker(fit)
     tr = np.trace(M)
     return {k: float(np.trace(M, offset=k) / tr) for k in lags}
 
 
-# --------------------------------------------------------------------------- per-pixel fit with gap offsets
+# ---------------------------------------------------- per-pixel fit with gap offsets
 def fit_trajectories(
     t: np.ndarray,
     D: np.ndarray,
@@ -320,8 +350,20 @@ def fit_trajectories(
     t = np.asarray(t, dtype=float)
     t_ref = float(np.mean(t))
     good = np.isfinite(D).all(axis=0)
-    keys = ("velocity", "velocity_sigma", "velocity_sigma_boot_raw", "velocity_sigma_boot", "boot_white_noise_ratio",
-            "seasonal_amp", "seasonal_amp_sigma", "peak_doy", "r2", "resid_std", "resid_std_unweighted", "dof")
+    keys = (
+        "velocity",
+        "velocity_sigma",
+        "velocity_sigma_boot_raw",
+        "velocity_sigma_boot",
+        "boot_white_noise_ratio",
+        "seasonal_amp",
+        "seasonal_amp_sigma",
+        "peak_doy",
+        "r2",
+        "resid_std",
+        "resid_std_unweighted",
+        "dof",
+    )
     out = {k: np.full(n_pix, np.nan) for k in keys}
     out["n_gap_offsets"] = np.zeros(n_pix, dtype=np.int32)
     idx = block_indices(n, block_len, n_boot, seed)

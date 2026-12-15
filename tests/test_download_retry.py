@@ -9,7 +9,10 @@ from insar_ts.pipeline import coverage_rejections, transient_failures
 
 GRID = Grid((0.001, 0.0, -99.3, 0.0, -0.001, 19.65), 2868, 2730, (0, 0, 4, 4))
 FOOT = np.ones((4, 4), dtype=bool)
-LINKS = {"geo.unw.tif": "https://example.invalid/a.geo.unw.tif", "geo.cc.tif": "https://example.invalid/a.geo.cc.tif"}
+LINKS = {
+    "geo.unw.tif": "https://example.invalid/a.geo.unw.tif",
+    "geo.cc.tif": "https://example.invalid/a.geo.cc.tif",
+}
 
 
 @pytest.fixture
@@ -23,7 +26,9 @@ def server(monkeypatch):
         return state["links"]
 
     monkeypatch.setattr(download.licsar, "pair_links", pair_links)
-    monkeypatch.setattr(download, "read_crop", lambda url, grid: (np.full((4, 4), 1.5, np.float32), 100, "same"))
+    monkeypatch.setattr(
+        download, "read_crop", lambda url, grid: (np.full((4, 4), 1.5, np.float32), 100, "same")
+    )
     monkeypatch.setattr(download, "RETRY_DELAY_S", 0.0)
     return state
 
@@ -45,7 +50,9 @@ def test_transient_failure_is_retried_on_next_fetch(server, tmp_path):
 
 def test_accept_read_errors_caches_the_rejection(server, tmp_path):
     pair = "20190101_20190107"
-    m = download_pairs("078A_07049_131313", [pair], GRID, tmp_path, FOOT, 0.8, workers=1, accept_read_errors=True)
+    m = download_pairs(
+        "078A_07049_131313", [pair], GRID, tmp_path, FOOT, 0.8, workers=1, accept_read_errors=True
+    )
     assert "transient" not in m[pair] and (tmp_path / f"{pair}.npz").exists()
     assert coverage_rejections([pair], m, 0.8) == {pair}
 

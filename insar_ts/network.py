@@ -52,7 +52,7 @@ class Network:
             self.kind = ["short"] * len(self.pairs)
 
     @classmethod
-    def from_names(cls, names: list[PairName], kinds: list[str] | None = None) -> "Network":
+    def from_names(cls, names: list[PairName], kinds: list[str] | None = None) -> Network:
         dates = sorted({d for n in names for d in parse_pair(n)})
         index = {d: k for k, d in enumerate(dates)}
         pairs = [(index[a], index[b]) for a, b in map(parse_pair, names)]
@@ -79,7 +79,7 @@ class Network:
     def dt_days(self) -> np.ndarray:
         return np.array([(self.epochs[j] - self.epochs[i]).days for i, j in self.pairs])
 
-    def subset(self, keep: np.ndarray) -> "Network":
+    def subset(self, keep: np.ndarray) -> Network:
         """Keep a subset of pairs; epochs no longer used by any pair are dropped."""
         keep = np.asarray(keep, dtype=bool)
         names = [n for n, k in zip(self.names, keep) if k]

@@ -67,7 +67,9 @@ def parse_links(html: str) -> dict[str, str]:
 
 
 def pair_links(frame: str, pair: str) -> dict[str, str]:
-    return parse_links(http_get(f"{frame_url(frame)}/interferograms/{pair}").decode("utf-8", "replace"))
+    return parse_links(
+        http_get(f"{frame_url(frame)}/interferograms/{pair}").decode("utf-8", "replace")
+    )
 
 
 def epoch_links(frame: str, epoch: str) -> dict[str, str]:

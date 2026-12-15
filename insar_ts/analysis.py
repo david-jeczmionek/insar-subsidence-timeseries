@@ -13,7 +13,16 @@ from numpy.lib.stride_tricks import sliding_window_view
 from .config import Config
 from .model import fit_wls
 from .network import decimal_year, parse_date
-from .pipeline import RunSpec, _round, _write_json, fit_run, grid_coords, load_frame_meta, process, site_mask
+from .pipeline import (
+    RunSpec,
+    _round,
+    _write_json,
+    fit_run,
+    grid_coords,
+    load_frame_meta,
+    process,
+    site_mask,
+)
 
 # Published values used for comparison (vertical, mm/yr; negative = subsidence).
 PUBLISHED = {
@@ -52,7 +61,12 @@ AREAS = {
 
 
 # Network variant with the ~1-year pairs toggled, and with the 6-day pairs dropped.
-_TOGGLE_ANNUAL = {"short_only": "full", "full": "short_only", "short_only_no_6day": "no_6day", "no_6day": "short_only_no_6day"}
+_TOGGLE_ANNUAL = {
+    "short_only": "full",
+    "full": "short_only",
+    "short_only_no_6day": "no_6day",
+    "no_6day": "short_only_no_6day",
+}
 _DROP_6DAY = {"short_only": "short_only_no_6day", "full": "no_6day"}
 
 
@@ -77,9 +91,18 @@ def sensitivity_specs(references, primary: RunSpec) -> list[RunSpec]:
             runs.append(RunSpec(f"ref_{key}", key, primary.gacos, primary.network))
     runs.append(annual_toggle(primary))
     if primary.network in _DROP_6DAY:
-        runs.append(RunSpec("no_6day", primary.reference, primary.gacos, _DROP_6DAY[primary.network]))
+        runs.append(
+            RunSpec("no_6day", primary.reference, primary.gacos, _DROP_6DAY[primary.network])
+        )
     # last, so a GACOS download still running in parallel has time to finish
-    runs.append(RunSpec("gacos_off" if primary.gacos else "gacos_on", primary.reference, not primary.gacos, primary.network))
+    runs.append(
+        RunSpec(
+            "gacos_off" if primary.gacos else "gacos_on",
+            primary.reference,
+            not primary.gacos,
+            primary.network,
+        )
+    )
     return runs
 
 
@@ -106,7 +129,9 @@ def sensitivity(cfg: Config, primary: RunSpec) -> None:
         dv = (m["v_vert"] - base["v_vert"])[common]
         off = float(np.median(dv))
         g = gap[common]
-        z = np.abs(dv - off) / base["v_vert_sigma_formal"][common]  # change in units of the primary run's formal sigma
+        z = (
+            np.abs(dv - off) / base["v_vert_sigma_formal"][common]
+        )  # change in units of the primary run's formal sigma
         row = {
             "run": spec.name,
             "reference": spec.reference,
@@ -118,10 +143,18 @@ def sensitivity(cfg: Config, primary: RunSpec) -> None:
             "pixels_common": int(common.sum()),
             "dv_vert_median": _round(off, 1),
             "dv_vert_p95_abs_after_offset": _round(np.percentile(np.abs(dv - off), 95), 1),
-            "dv_vert_p95_abs_after_offset_no_gap_pixels": _round(np.percentile(np.abs(dv[~g] - off), 95), 1),
-            "dv_vert_p95_abs_after_offset_gap_pixels": _round(np.percentile(np.abs(dv[g] - off), 95), 1) if g.any() else None,
+            "dv_vert_p95_abs_after_offset_no_gap_pixels": _round(
+                np.percentile(np.abs(dv[~g] - off), 95), 1
+            ),
+            "dv_vert_p95_abs_after_offset_gap_pixels": _round(
+                np.percentile(np.abs(dv[g] - off), 95), 1
+            )
+            if g.any()
+            else None,
             "dv_over_sigma_formal_p95_no_gap_pixels": _round(np.percentile(z[~g], 95), 2),
-            "dv_over_sigma_formal_p95_gap_pixels": _round(np.percentile(z[g], 95), 2) if g.any() else None,
+            "dv_over_sigma_formal_p95_gap_pixels": _round(np.percentile(z[g], 95), 2)
+            if g.any()
+            else None,
             "dv_vert_rms": _round(np.sqrt(np.mean(dv**2)), 1),
             "v_vert_p0.1": fj["v_vert_mm_yr_p0.1"],
             "sigma_boot_median_los": fj["sigma_boot_median"],
@@ -152,7 +185,9 @@ def nan_median_filter(v: np.ndarray, size: int = 5) -> np.ndarray:
     values next to coherence gaps, which is where the fastest pixels are.
     """
     h = size // 2
-    win = sliding_window_view(np.pad(v, h, mode="edge"), (size, size)).reshape(*v.shape, size * size)
+    win = sliding_window_view(np.pad(v, h, mode="edge"), (size, size)).reshape(
+        *v.shape, size * size
+    )
     n_ok = np.isfinite(win).sum(axis=-1)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)  # all-NaN windows
@@ -178,7 +213,9 @@ def _area_peak(v: np.ndarray, lon, lat, area) -> dict:
 RESID_BINS = np.round(np.arange(-2.5, 4.5001, 0.05), 3)
 
 
-def annual_pair_cycles(cfg: Config, run: str, ref_run: str, fast_v_los: float = -150.0) -> dict | None:
+def annual_pair_cycles(
+    cfg: Config, run: str, ref_run: str, fast_v_los: float = -150.0
+) -> dict | None:
     """Residuals of the 1-year pairs against the short-pair-only time series, in fringes (lambda / 2).
 
     ``run`` contains the 1-year pairs, ``ref_run`` is the short-pair-only run.
@@ -244,9 +281,13 @@ def annual_pair_cycles(cfg: Config, run: str, ref_run: str, fast_v_los: float = 
             "pixel_pair_values": int(r.size),
             "median_valid_annual_pairs_per_pixel": _round(np.median(n_valid_annual[classes[k]]), 1),
             "median_residual_fringes": _round(np.median(r), 3),
-            "fraction_by_nearest_whole_fringe": {str(int(c)): _round(np.mean(near == c), 3) for c in range(-2, 8)},
+            "fraction_by_nearest_whole_fringe": {
+                str(int(c)): _round(np.mean(near == c), 3) for c in range(-2, 8)
+            },
             "fraction_within_quarter_fringe_of_whole": _round(np.mean(np.abs(r - near) < 0.25), 3),
-            "median_residual_after_whole_fringes_removed_mm": _round(np.median(r - near) * fringe, 2),
+            "median_residual_after_whole_fringes_removed_mm": _round(
+                np.median(r - near) * fringe, 2
+            ),
             "v_los_run_minus_reference_run_median": _round(np.median((vp - vs)[classes[k]]), 1),
         }
     if hist:
@@ -254,7 +295,13 @@ def annual_pair_cycles(cfg: Config, run: str, ref_run: str, fast_v_los: float = 
             w = csv.writer(fh)
             w.writerow(["bin_lo_fringes", "bin_hi_fringes", *(f"fraction_{k}" for k in hist)])
             for i in range(len(RESID_BINS) - 1):
-                w.writerow([RESID_BINS[i], RESID_BINS[i + 1], *(round(float(h[i]), 5) for h in hist.values())])
+                w.writerow(
+                    [
+                        RESID_BINS[i],
+                        RESID_BINS[i + 1],
+                        *(round(float(h[i]), 5) for h in hist.values()),
+                    ]
+                )
     return out
 
 
@@ -277,15 +324,28 @@ def network_summary(cfg: Config, run: str = "primary", fast_v_los: float = -150.
         "epochs_used": net.n_epochs,
         "first_epoch": f"{net.epochs[0]:%Y-%m-%d}",
         "last_epoch": f"{net.epochs[-1]:%Y-%m-%d}",
-        "pair_dt_days_counts": {str(int(d)): int(c) for d, c in zip(*np.unique(net.dt_days, return_counts=True))},
+        "pair_dt_days_counts": {
+            str(int(d)): int(c) for d, c in zip(*np.unique(net.dt_days, return_counts=True))
+        },
         "max_epoch_interval_days": int(np.max(np.diff([e.toordinal() for e in net.epochs]))),
         "components": len(net.components()),
         "network_gaps": net.gaps().tolist(),
         "min_pairs_per_increment": int(net.increment_matrix().sum(axis=0).min()),
         "epochs_of_full_selection_not_in_network": [f"{e:%Y-%m-%d}" for e in lost],
-        "loops": {k: pj.get(k) for k in ("loops_pass1", "loops_bad_pass1", "pairs_dropped_loop", "pairs_no_loop", "loops_pass2",
-                                         "loop_rms_median_rad", "loop_rms_p95_rad", "pixel_pairs_nulled_fraction",
-                                         "loop_bias_median_rad_by_long_leg_days")},
+        "loops": {
+            k: pj.get(k)
+            for k in (
+                "loops_pass1",
+                "loops_bad_pass1",
+                "pairs_dropped_loop",
+                "pairs_no_loop",
+                "loops_pass2",
+                "loop_rms_median_rad",
+                "loop_rms_p95_rad",
+                "pixel_pairs_nulled_fraction",
+                "loop_bias_median_rad_by_long_leg_days",
+            )
+        },
         "pixels": {},
     }
     if "gap_days" not in z:
@@ -303,7 +363,14 @@ def network_summary(cfg: Config, run: str = "primary", fast_v_los: float = -150.
     return out
 
 
-HEIGHT_BANDS_M = ((2200, 2300), (2300, 2400), (2400, 2500), (2500, 2700), (2700, 3000), (3000, 4000))
+HEIGHT_BANDS_M = (
+    (2200, 2300),
+    (2300, 2400),
+    (2400, 2500),
+    (2500, 2700),
+    (2700, 3000),
+    (3000, 4000),
+)
 
 
 def _circular_mean_doy(doy: np.ndarray, amp: np.ndarray) -> tuple[float, float]:
@@ -312,7 +379,9 @@ def _circular_mean_doy(doy: np.ndarray, amp: np.ndarray) -> tuple[float, float]:
     return float((np.angle(z) / (2 * np.pi)) % 1.0 * 365.25), float(np.abs(z))
 
 
-def gacos_by_elevation(cfg: Config, run: str, other: str, stable_v_los: float = 15.0) -> dict | None:
+def gacos_by_elevation(
+    cfg: Config, run: str, other: str, stable_v_los: float = 15.0
+) -> dict | None:
     """Seasonal term, residual scatter, sigma and velocity of stable pixels per DEM height band, for two runs.
 
     A stratified troposphere adds a delay that grows with height above the
@@ -326,7 +395,10 @@ def gacos_by_elevation(cfg: Config, run: str, other: str, stable_v_los: float = 
     if not (rdir / other / "maps.npz").exists():
         return None
     h = load_frame_meta(cfg)["hgt"].astype(np.float64)
-    runs = {r: (np.load(rdir / r / "maps.npz"), np.load(rdir / r / "timeseries.npz")) for r in (run, other)}
+    runs = {
+        r: (np.load(rdir / r / "maps.npz"), np.load(rdir / r / "timeseries.npz"))
+        for r in (run, other)
+    }
     m0 = runs[run][0]
     valid = np.isfinite(m0["v_los"]) & (h > 0)
     common = valid & np.isfinite(runs[other][0]["v_los"])
@@ -358,7 +430,9 @@ def gacos_by_elevation(cfg: Config, run: str, other: str, stable_v_los: float = 
                 "amp_weighted_mean_peak_doy": _round(mean_doy, 0),
                 "peak_phase_resultant": _round(resultant, 2),
                 "median_resid_std_mm": _round(np.median(m["resid_std"][s]), 2),
-                "median_resid_std_unweighted_mm": _round(np.median(m["resid_std_unweighted"][s]), 2),
+                "median_resid_std_unweighted_mm": _round(
+                    np.median(m["resid_std_unweighted"][s]), 2
+                ),
                 "median_sigma_boot_mm_yr": _round(np.median(m["v_los_sigma_boot"][s]), 2),
                 "median_v_los_mm_yr": _round(np.median(m["v_los"][s]), 2),
             }
@@ -366,13 +440,21 @@ def gacos_by_elevation(cfg: Config, run: str, other: str, stable_v_los: float = 
     fm = load_frame_meta(cfg)
     lon, lat = grid_coords(fm["transform"], fm["U"].shape)
     out["dem_height_m"] = {
-        **{f"reference_{k}": _round(np.median(h[site_mask(lon, lat, r)]), 0) for k, r in cfg.references.items()},
-        **{f"point_{k}": _round(np.median(h[site_mask(lon, lat, p, radius_m=250)]), 0) for k, p in cfg.points.items()},
+        **{
+            f"reference_{k}": _round(np.median(h[site_mask(lon, lat, r)]), 0)
+            for k, r in cfg.references.items()
+        },
+        **{
+            f"point_{k}": _round(np.median(h[site_mask(lon, lat, p, radius_m=250)]), 0)
+            for k, p in cfg.points.items()
+        },
     }
     return out
 
 
-def stripe_check(cfg: Config, run: str, lat_min: float = 19.33, lon_max: float = -99.15, thresh: float = 0.04) -> dict:
+def stripe_check(
+    cfg: Config, run: str, lat_min: float = 19.33, lon_max: float = -99.15, thresh: float = 0.04
+) -> dict:
     """Columns that stand out in the bootstrap/formal sigma ratio map north of ``lat_min``, and what they have in common.
 
     Faint 1-pixel N-S stripes appear there. For every flagged column this compares the share of valid pixels in
@@ -404,13 +486,29 @@ def stripe_check(cfg: Config, run: str, lat_min: float = 19.33, lon_max: float =
         "region": f"lat > {lat_min}, lon < {lon_max}",
         "ratio_deviation_threshold": thresh,
         "flagged_columns": [int(c) for c in flagged],
-        "ratio_deviation_median": _round(np.median(np.abs(cm - smooth)[np.isin(cols, flagged)]), 3) if flagged.size else None,
+        "ratio_deviation_median": _round(np.median(np.abs(cm - smooth)[np.isin(cols, flagged)]), 3)
+        if flagged.size
+        else None,
         "valid_share_minus_neighbours_by_geotransform": {
-            k: {"pairs": len(d), "mean_over_flagged_columns": _round(float(np.mean(d)), 4)} for k, d in dev.items() if d
+            k: {"pairs": len(d), "mean_over_flagged_columns": _round(float(np.mean(d)), 4)}
+            for k, d in dev.items()
+            if d
         },
-        "median_abs_column_deviation_v_los_mm_yr_flagged": _round(float(np.nanmedian(np.abs(
-            np.nanmedian(v, axis=0) - np.convolve(np.pad(np.nanmedian(v, axis=0), 2, mode="edge"), np.ones(5) / 5, "valid"))
-            [np.isin(cols, flagged)])), 3) if flagged.size else None,
+        "median_abs_column_deviation_v_los_mm_yr_flagged": _round(
+            float(
+                np.nanmedian(
+                    np.abs(
+                        np.nanmedian(v, axis=0)
+                        - np.convolve(
+                            np.pad(np.nanmedian(v, axis=0), 2, mode="edge"), np.ones(5) / 5, "valid"
+                        )
+                    )[np.isin(cols, flagged)]
+                )
+            ),
+            3,
+        )
+        if flagged.size
+        else None,
     }
 
 
@@ -427,9 +525,19 @@ def validate(cfg: Config, primary: RunSpec) -> dict:
         "aoi_v_vert_min": fj["v_vert_mm_yr_min"],
         "aoi_v_vert_p0.1": fj["v_vert_mm_yr_p0.1"],
         "areas": {k: _area_peak(v, lon, lat, a) for k, a in AREAS.items()},
-        "areas_no_gap_pixels": {k: _area_peak(np.where(gap, np.nan, v), lon, lat, a) for k, a in AREAS.items()},
-        "points": {k: {"v_vert": p["v_vert"], "v_vert_sigma_formal": p["v_vert_sigma_formal"], "v_vert_sigma_boot": p["v_vert_sigma_boot"],
-                       "n_pixels": p["n_pixels"], "n_pixels_with_gaps": p.get("n_pixels_with_gaps")} for k, p in fj["points"].items()},
+        "areas_no_gap_pixels": {
+            k: _area_peak(np.where(gap, np.nan, v), lon, lat, a) for k, a in AREAS.items()
+        },
+        "points": {
+            k: {
+                "v_vert": p["v_vert"],
+                "v_vert_sigma_formal": p["v_vert_sigma_formal"],
+                "v_vert_sigma_boot": p["v_vert_sigma_boot"],
+                "n_pixels": p["n_pixels"],
+                "n_pixels_with_gaps": p.get("n_pixels_with_gaps"),
+            }
+            for k, p in fj["points"].items()
+        },
     }
     alt_maps = cfg.data_dir / "runs" / alt / "maps.npz"
     if alt_maps.exists():
@@ -438,32 +546,57 @@ def validate(cfg: Config, primary: RunSpec) -> dict:
     c = PUBLISHED["cigna_tapete_2021"]["values"]
     comp = [
         ("Peak, Nezahualcoyotl", c["peak_nezahualcoyotl"], "nezahualcoyotl"),
-        ("Peak, G.A. Madero / V. Carranza (airport area)", c["peak_gam_venustiano_carranza"], "venustiano_carranza_airport"),
+        (
+            "Peak, G.A. Madero / V. Carranza (airport area)",
+            c["peak_gam_venustiano_carranza"],
+            "venustiano_carranza_airport",
+        ),
         ("Peak, Iztapalapa", c["peak_iztapalapa"], "iztapalapa"),
     ]
     table = []
     for q, p, area in comp:
         o = ours["areas"][area]["min_median5x5"]
-        row = {"quantity": q, "cigna_tapete_2021_mm_yr": p, "this_study_mm_yr": o, "difference": _round(o - p, 1),
-               "this_study_p1_mm_yr": ours["areas"][area]["p1"]}
+        row = {
+            "quantity": q,
+            "cigna_tapete_2021_mm_yr": p,
+            "this_study_mm_yr": o,
+            "difference": _round(o - p, 1),
+            "this_study_p1_mm_yr": ours["areas"][area]["p1"],
+        }
         if f"areas_{alt}" in ours:
             row[f"this_study_{alt}_mm_yr"] = ours[f"areas_{alt}"][area]["min_median5x5"]
             row[f"this_study_{alt}_p1_mm_yr"] = ours[f"areas_{alt}"][area]["p1"]
         table.append(row)
     o = ours["points"]["centro"]["v_vert"]
-    table.append({"quantity": "Cathedral (historic centre)", "cigna_tapete_2021_mm_yr": c["cathedral_up_to"], "this_study_mm_yr": o,
-                  "difference": _round(o - c["cathedral_up_to"], 1) if o is not None else None})
+    table.append(
+        {
+            "quantity": "Cathedral (historic centre)",
+            "cigna_tapete_2021_mm_yr": c["cathedral_up_to"],
+            "this_study_mm_yr": o,
+            "difference": _round(o - c["cathedral_up_to"], 1) if o is not None else None,
+        }
+    )
     out = {
         "published": PUBLISHED,
         "this_study": ours,
         "comparison": table,
         "primary_network": network_summary(cfg, run),
         "annual_pair_cycle_check": annual_pair_cycles(cfg, *annual_pair_runs(primary)),
-        "gacos_by_elevation": gacos_by_elevation(cfg, run, "gacos_off" if primary.gacos else "gacos_on"),
+        "gacos_by_elevation": gacos_by_elevation(
+            cfg, run, "gacos_off" if primary.gacos else "gacos_on"
+        ),
         "north_stripe_check": stripe_check(cfg, run),
     }
     _write_json(cfg.results_dir / "validation.json", out)
     for r in table:
         print(r)
-    print(json.dumps({k: out[k] for k in ("primary_network", "annual_pair_cycle_check", "gacos_by_elevation")}, indent=1))
+    print(
+        json.dumps(
+            {
+                k: out[k]
+                for k in ("primary_network", "annual_pair_cycle_check", "gacos_by_elevation")
+            },
+            indent=1,
+        )
+    )
     return out

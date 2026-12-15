@@ -24,7 +24,9 @@ import numpy as np
 class LoopResult:
     loop_rms: np.ndarray  # (n_loops,) RMS closure [rad] over pixels valid in all three
     loop_err_frac: np.ndarray  # (n_loops,) fraction of valid pixels with |closure| > pi
-    loop_bias: np.ndarray  # (n_loops,) mean closure [rad] over pixels with |closure| < pi (phase bias)
+    loop_bias: (
+        np.ndarray
+    )  # (n_loops,) mean closure [rad] over pixels with |closure| < pi (phase bias)
     bad_loop: np.ndarray  # (n_loops,) bool
     bad_ifg: np.ndarray  # (n_pairs,) bool: every loop through the pair is bad
     no_loop_ifg: np.ndarray  # (n_pairs,) bool: pair is in no loop, cannot be checked
