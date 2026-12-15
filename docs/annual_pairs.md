@@ -13,7 +13,7 @@ dropped 10 of the 40 1-year pairs, and 13 of the remaining 30 are in no loop
 at all. A direct test: each 1-year pair compared with the displacement the
 short-pair primary run predicts for the same dates (19 pairs whose epochs are
 in the primary run, `annual_pair_cycle_check` in `results/validation.json`,
-figure above). On stable pixels (|v_LOS| < 20 mm/yr) 96 % of the
+[figure](images/annual_pair_residuals.png)). On stable pixels (|v_LOS| < 20 mm/yr) 96 % of the
 differences round to 0 fringes. On the 11,227 pixels that subside faster
 than 150 mm/yr in LOS only 18 % round to 0, 43 % to +1, 34 % to +2 and 3 %
 to +3 fringes, 88 % lie within a quarter fringe of a whole number, and
@@ -51,6 +51,6 @@ small per loop, but such closures add up along the 60 or so 6-day steps of
 a year (0.02 rad per step would be about 5 mm), so it does not exclude a
 bias of a few mm/yr. In the velocity map the coherent pixels lie mostly in
 the built-up city, while the farmland, lake-bed and forest are largely
-masked (see "Where it fails"), so these medians say little about vegetated
+masked ([Limitations](../README.md#limitations)), so these medians say little about vegetated
 pixels, which Maghsoudi et al. (2022) found more biased.
 

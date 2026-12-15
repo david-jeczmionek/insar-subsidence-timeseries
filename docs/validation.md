@@ -1,5 +1,9 @@
 # Sensitivity runs and checks in detail
 
+The sensitivity table is in the [README](../README.md#validation); raw numbers
+are in `results/validation.json`, `results/sensitivity.csv` and
+`results/runs/*.json`.
+
 - *Reference.* On pixels whose network has no gaps, moving the reference
   changes velocities by about 1 mm/yr (95th pct., 0.4 formal sigma). On the
   13 % with gaps it changes them by 36-39 mm/yr (95th pct.), mostly in pixels
@@ -10,8 +14,8 @@
   Lomas window and by 7.1 mm/yr with the Guadalupe window, which equals the
   6.9 mm/yr shift of the whole field. That window is therefore probably not
   fully stable, or a spatial ramp is present.
-- *Network.* Adding the 1-year pairs is the largest effect found (see "Why the
-  1-year pairs are not in the primary run"). Dropping the 6-day pairs (the
+- *Network.* Adding the 1-year pairs is the largest effect found (see
+  [annual_pairs.md](annual_pairs.md)). Dropping the 6-day pairs (the
   most prone to the short-pair phase bias of C-band) changes little (2.5 mm/yr,
   95th pct.; 21 mm/yr at the gap pixels), but it
   also removes most loops (36 left, 121 pairs in none), so that run is less
@@ -68,6 +72,44 @@
   injected 2 pi error found in the right pair and pixels; the full chain with
   injected errors recovers velocity to < 1 mm/yr RMS; a download that fails
   after its retries is retried on the next fetch instead of being cached as a
-  rejection; and each sensitivity run differs from the primary run in exactly
-  one choice.
+  rejection, and a missing file (HTTP 404) is not retried; the pair selection
+  stops with an error if it has not settled after 10 rounds; and each
+  sensitivity run differs from the primary run in exactly one choice.
+
+## Checks on the named points and the map
+
+- *Nezahualcoyotl curvature.* An added quadratic term is significant only at
+  Nezahualcoyotl: -21 +/- 6 mm/yr^2 (formal, 3.2 sigma), so its linear rate is
+  a two-year average. Fitting separate rates for 2019 and 2020 (a continuous
+  two-segment trend, same seasonal terms and weights) gives -204.8 +/- 3.6
+  mm/yr LOS in 2019 and -225.7 +/- 3.8 mm/yr in 2020 (formal sigmas, a 21 +/- 6
+  mm/yr change; `v_los_first_year_mm_yr` and `v_los_second_year_mm_yr` in
+  `point_series.fits` of `results/runs/primary_fit.json`). At the airport,
+  centre and Guadalupe the quadratic term is within 1.6 sigma of zero. R^2 is
+  0.99 at the fast points whatever the curvature, so it is not a linearity
+  test. The fast points moved about 37-42 cm away from the satellite in two
+  years, with 17-18 mm RMS scatter about the linear + seasonal fit.
+- *Airport point.* All 15 pixels within 250 m of the airport point have gaps
+  in their own network (medians: 4 uncovered intervals, 48 days in total;
+  `n_gap_median`, `gap_days_median` in `results/points.csv`), and the fit of
+  its median series has 6 free offsets (`gap_offsets` in `point_series.fits`).
+  Its rate rests on the connected pieces of the series.
+- *Stable hill.* Sierra de Guadalupe, which is not the reference, moves -6 +/-
+  6.5 mm/yr vertical (95 %) relative to the Pedregal reference. Its 15 mm
+  seasonal LOS amplitude is about the size of the single-epoch scatter (19 mm
+  RMS about the fit); GACOS lowers it only to 13 mm, and stratification does
+  not explain it (the point is 68 m above the reference). It is either other
+  atmosphere or real seasonal motion of the hill relative to the lava field.
+  The model explains little there (R^2 0.36), as expected without a trend.
+- *Stripes.* Faint 1-pixel N-S stripes appear in the bootstrap/formal ratio
+  map west of 99.15 W and north of 19.33 N: 14 flagged columns
+  (`north_stripe_check` in `results/validation.json`). In those columns the 42
+  interferograms whose geotransform matched the frame grid have 2.3
+  percentage points fewer valid pixels than the neighbouring columns, while
+  the 228 files with a half-pixel-shifted geotransform show none (-0.06
+  points). The stripes therefore follow a column-dependent mask in the
+  unshifted files, not the half-pixel handling of the crop. A burst boundary
+  was not tested and the cause in the LiCSAR product was not identified. The
+  flagged columns differ from their neighbours by a median of 1.1 mm/yr in
+  v_LOS. They are not masked.
 

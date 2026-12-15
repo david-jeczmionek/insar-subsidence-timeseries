@@ -19,7 +19,7 @@ LiCSBAS or MintPy code is used. Where the approach follows LiCSBAS
    acquisitions). The selection also gives every epoch that has them the two
    available pairs closest to one year (+/- 24 days); these 40 pairs are
    downloaded but used only in the `with_annual` sensitivity run and the
-   cycle check above. Pairs whose AOI is less than 80 % unwrapped (partial
+   1-year-pair cycle check ([annual_pairs.md](annual_pairs.md)). Pairs whose AOI is less than 80 % unwrapped (partial
    acquisitions) are rejected (28 pairs) and the selection is repeated without
    them, so replacements are picked up (`insar_ts/network.py`,
    `pipeline.fetch`). The primary network (`[network] primary = "short_only"`
@@ -40,7 +40,7 @@ LiCSBAS or MintPy code is used. Where the approach follows LiCSBAS
    difference has median +0.56 and is positive in 82 % of pairs
    (`results/runs/gacos_on_process.json`); a wrong sign would make it
    negative. It is applied in the `gacos_on` sensitivity run, not
-   in the primary run (see Limitations). The primary run handles atmosphere
+   in the primary run (see [Limitations](../README.md#limitations)). The primary run handles atmosphere
    through per-epoch weights in the model fit (step 9).
 5. **Reference.** Each interferogram is shifted so that the median over a
    1 x 1 km window is zero. The primary window is on the Xitle basalt
@@ -79,7 +79,7 @@ LiCSBAS or MintPy code is used. Where the approach follows LiCSBAS
    unit vector read per pixel from `metadata/*.geo.U.tif` (U = cos of the
    incidence angle, 0.69-0.73 in the AOI; the frame-average incidence of
    39.7 deg in `metadata.txt` is not used). This assumes no horizontal
-   motion; see Limitations.
+   motion; see [Limitations](../README.md#limitations).
 9. **Trajectory model** (`insar_ts/model.py`). Per pixel,
    `d(t) = a + v t + A sin(2 pi t) + B cos(2 pi t) + sum_k o_k H(t - t_k)`,
    fitted by weighted least squares, with one free offset o_k for each
@@ -100,8 +100,8 @@ LiCSBAS or MintPy code is used. Where the approach follows LiCSBAS
    blocks of 60 days (10 epochs) wrapped around the end of the series, put
    back on the fitted trajectory with the weight of the target epoch, and
    refitted; 500 replicates per pixel. This keeps temporal correlation shorter
-   than a block. The raw bootstrap reads low even for white noise (see "What
-   the numbers say"), so it is divided by its exact white-noise expectation
+   than a block. The raw bootstrap reads low even for white noise (see
+   [uncertainty.md](uncertainty.md)), so it is divided by its exact white-noise expectation
    for the same epochs, weights, design and block length (computed per design,
    no Monte Carlo). The calibrated value equals the true sigma for white noise
    and exceeds the formal one for noise positively correlated within a block;

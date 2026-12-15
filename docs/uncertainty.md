@@ -8,7 +8,7 @@ the raw bootstrap gives 0.98 of the true sigma with 1-epoch blocks, 0.87
 with the 10-epoch (60-day) blocks used here and 0.82 with 20-epoch blocks
 (exact expectation, `white_noise_boot_over_true_by_block_epochs` in
 `bootstrap_diagnostics` of `primary_fit.json`; checked by Monte Carlo in
-`tests/test_model.py`). Every bootstrap sigma in this README is divided by
+`tests/test_model.py`). Every bootstrap sigma in the README and these notes is divided by
 that ratio for the pixel's own design. Against this baseline the residuals
 are close to white: on a 5,000-pixel sample the raw bootstrap / formal ratio
 is 0.79 for 10-epoch blocks and 0.91 after calibration, and the residual
@@ -17,8 +17,8 @@ about -0.03 comes from the fit itself (`white_noise_residual_acf_by_lag_epochs`)
 The small real anti-correlation makes the formal sigma the larger over most
 of the AOI; the 95 % intervals use 1.96 x the larger of the two. At
 Nezahualcoyotl the bootstrap is larger (2.4 against 2.1 mm/yr LOS), and with
-the 1-year pairs it was 6.8 against 3.3, most likely because the cycle errors
-below made the series depart from linear + seasonal. The noise is also
+the 1-year pairs it was 6.8 against 3.3, most likely because the whole-fringe errors
+of the 1-year pairs ([annual_pairs.md](annual_pairs.md)) made the series depart from linear + seasonal. The noise is also
 shared between places: residuals of the four point series, 6-19 km apart,
 are correlated by 0.63-0.87 (`point_series.residual_correlation`), as
 expected from noise in the reference window and long-wavelength atmosphere

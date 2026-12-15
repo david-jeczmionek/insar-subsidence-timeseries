@@ -8,7 +8,7 @@ coherence mask is not the reason there; leaving out the pixels whose network
 has gaps moves the peaks by less than 3 mm/yr (`areas_no_gap_pixels` in
 `results/validation.json`); the 1-year pairs change the disc peaks by
 4-21 mm/yr depending on the statistic (Nezahualcoyotl: 4 for the filtered
-minimum, 20 for the 1st percentile; table in Validation) and the
+minimum, 20 for the 1st percentile; table below) and the
 Nezahualcoyotl point by 34 mm/yr, because the disc minimum picks the pixels
 the 1-year unwrapping errors happened to miss; and for 2019-2020 alone Cigna &
 Tapete still report about -3.0 cm/month (-36 cm/yr) over most of
@@ -18,8 +18,8 @@ Iztapalapa, towards the Sierra de Santa Catarina, is outside its disc), and
 the published values are vertical components from two viewing geometries,
 while ours assume no horizontal motion. That assumption alone can produce a
 gap of this size: with `d_LOS / U = d_up - 0.98 d_east - 0.18 d_north`
-(Limitations), westward motion of 5 cm/yr, the size Cigna & Tapete report
-inside the bowls, makes our vertical about 49 mm/yr less negative, against a
+([Limitations](../README.md#limitations)), westward motion of 5 cm/yr, the
+size of the east-west rates Cigna & Tapete report inside the bowls, makes our vertical about 49 mm/yr less negative, against a
 Nezahualcoyotl gap of 55 mm/yr (point vs their 2019-2020 value) to 67 mm/yr
 (disc peak vs 2014-2020). Without a second viewing geometry or GNSS the
 comparison cannot separate network effects from horizontal motion.
