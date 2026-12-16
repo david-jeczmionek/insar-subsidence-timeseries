@@ -16,12 +16,16 @@ Nezahualcoyotl, so the different period does not explain the gap either.
 Not checked: the discs only approximate the boroughs (part of eastern
 Iztapalapa, towards the Sierra de Santa Catarina, is outside its disc), and
 the published values are vertical components from two viewing geometries,
-while ours assume no horizontal motion. That assumption alone can produce a
-gap of this size: with `d_LOS / U = d_up - 0.98 d_east - 0.18 d_north`
+while ours assume no horizontal motion. That assumption alone can produce
+the Nezahualcoyotl gap: with `d_LOS / U = d_up - 0.98 d_east - 0.18 d_north`
 ([Limitations](../README.md#limitations)), westward motion of 5 cm/yr, the
-size of the east-west rates Cigna & Tapete report inside the bowls, makes our vertical about 49 mm/yr less negative, against a
-Nezahualcoyotl gap of 55 mm/yr (point vs their 2019-2020 value) to 67 mm/yr
-(disc peak vs 2014-2020). Without a second viewing geometry or GNSS the
+size of the east-west rates Cigna & Tapete report inside the bowls, makes our
+vertical about 49 mm/yr less negative, against a Nezahualcoyotl gap of
+55 mm/yr (point vs their 2019-2020 value) to 67 mm/yr (disc peak vs
+2014-2020) and an airport-disc gap of 25 mm/yr. It does not produce the
+Iztapalapa gap of 143 mm/yr (filtered minimum), about three times as large.
+That gap is not explained here; the disc missing part of eastern Iztapalapa
+is one candidate, not checked. Without a second viewing geometry or GNSS the
 comparison cannot separate network effects from horizontal motion.
 
 

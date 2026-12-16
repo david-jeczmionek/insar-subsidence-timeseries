@@ -14,8 +14,9 @@ In short (vertical rates assume no horizontal motion):
   374 km2 sink faster than 100 mm/yr.
 - The historic centre reads -89 mm/yr, close to the "up to -88 mm/yr" Cigna & Tapete (2021) report for the
   Cathedral in 2014-2020, though the two are not the same quantity. Peaks in Nezahualcoyotl and Iztapalapa are 7 and
-  14 cm/yr less negative than theirs; horizontal motion, which one viewing geometry cannot separate, could explain a
-  gap of that size ([docs/published_comparison.md](docs/published_comparison.md)).
+  14 cm/yr less negative than theirs. Horizontal motion of the size they report, which one viewing geometry cannot
+  separate, could explain the Nezahualcoyotl gap but only about a third of the Iztapalapa one, whose cause was not
+  found ([docs/published_comparison.md](docs/published_comparison.md)).
 - Interferograms of about one year were left out: in the fastest area they are one or two whole fringes short, an
   error loop closure cannot see. The long-term rate therefore rests on chains of short pairs, which can carry a
   phase bias of a few mm/yr ([docs/annual_pairs.md](docs/annual_pairs.md)).
@@ -76,9 +77,10 @@ steadily, the historic centre more slowly, and Sierra de Guadalupe shows only a 
 - **Peaks are lower than published.** Peak (minimum of a 5 x 5 median-filtered map) inside 2.5-3.5 km discs:
   Nezahualcoyotl -320.4 mm/yr vs -387 published, airport / Venustiano Carranza -295.4 vs -320, Iztapalapa -248.3 vs
   -391. Gap pixels and the coherence mask do not explain the gap, and the 1-year pairs change the disc peaks by
-  only 4-21 mm/yr; 5 cm/yr of westward motion would make our vertical about 49 mm/yr less negative. Without a
-  second viewing geometry or GNSS the comparison cannot separate network effects from horizontal motion
-  ([details](docs/published_comparison.md)).
+  only 4-21 mm/yr. 5 cm/yr of westward motion would make our vertical about 49 mm/yr less negative: about the
+  Nezahualcoyotl gap (67 mm/yr) and more than the airport one (25 mm/yr), but a third of Iztapalapa's (143 mm/yr),
+  which stays unexplained. Without a second viewing geometry or GNSS the comparison cannot separate network effects
+  from horizontal motion ([details](docs/published_comparison.md)).
 - **The extreme tail is mostly gap pixels.** Of the 154 pixels at or beyond the 0.1 % quantile, 69.5 % have gaps in
   their own network, against 13 % of all pixels. Every one of the 1,114 pixels faster than +20 mm/yr (uplift, up to
   +141 mm/yr) is a gap pixel; without gap pixels the largest value is +9.8 mm/yr (`v_vert_tail` in
@@ -245,8 +247,10 @@ requirements-lock.txt     package versions that produced results/ (pip constrain
   pieces of the series. The median formal sigma (LOS) is 2.2 mm/yr without gaps, 3.5 with one, 4.1 with 2-3, 7.8
   with 4-6 and 16.2 mm/yr with 7 or more (4 % of the pixels; `sigma_formal_median_by_gap_count`). They stay in the
   maps and AOI statistics, so the extreme tails of the velocity distribution are dominated by them (see
-  [What the numbers say](#what-the-numbers-say)). Per-pixel counts are in `timeseries.npz` (`n_gap`, `gap_days`,
-  `uncovered`).
+  [What the numbers say](#what-the-numbers-say)). Per-pixel counts (`n_gap`, `gap_days`, `uncovered`) are in
+  `timeseries.npz`, which `make process` writes to the data folder
+  (`$INSAR_TS_DATA/078A_07049_131313/runs/<run>/`, default `~/data/insar-subsidence-timeseries/`), not to the
+  repository.
 - **Vertical is an approximation.** With the LOS unit vector (E, N, U) = (-0.69, -0.13, 0.71),
   `d_LOS / U = d_up - 0.98 d_east - 0.18 d_north`, so the +/-5 cm/yr east-west motion reported inside the bowls
   would bias the vertical by up to about 5 cm/yr (eastward motion reads as extra subsidence).
