@@ -84,7 +84,8 @@ steadily, the historic centre more slowly, and Sierra de Guadalupe shows only a 
 - **The extreme tail is mostly gap pixels.** Of the 154 pixels at or beyond the 0.1 % quantile, 69.5 % have gaps in
   their own network, against 13 % of all pixels. Every one of the 1,114 pixels faster than +20 mm/yr (uplift, up to
   +141 mm/yr) is a gap pixel; without gap pixels the map runs from -432 to +9.8 mm/yr (`v_vert_tail` in
-  `results/runs/primary_fit.json`), so a few no-gap pixels are still well beyond the 0.1 % quantile. The histogram below shows all pixels, so quote the no-gap values for extremes.
+  `results/runs/primary_fit.json`), so a few no-gap pixels are still well beyond the 0.1 % quantile. The histogram
+  below shows all pixels, so quote the no-gap values for extremes; the map under it hatches the gap pixels.
 - **1-year pairs and phase bias.** One fringe is 27.7 mm of LOS motion; at -190 mm/yr a 1-year pair spans about 7,
   and against the short-pair prediction only 18 % of the pixels faster than 150 mm/yr LOS round to 0 fringes (96 %
   of stable pixels do). Including these pairs moves Nezahualcoyotl from -305 to -271 mm/yr, so they are left out.
@@ -103,6 +104,11 @@ steadily, the historic centre more slowly, and Sierra de Guadalupe shows only a 
 ![Histogram of the approximate vertical velocity of all 153,099 pixels](docs/images/velocity_histogram.png)
 
 *All 153,099 pixels, gap pixels included, out to the data maximum (log count axis).*
+
+![Approximate vertical velocity of the pixels without network gaps, gap pixels hatched](docs/images/velocity_map_gaps.png)
+
+*The map to read extremes from: only the 133,145 pixels whose own network has no gaps are coloured; the 19,954 gap
+pixels (13 %, including the airport; `pixels_with_gaps` in `results/runs/primary_process.json`) are hatched.*
 Further figures: [network](docs/images/network.png), [1-year pair residuals](docs/images/annual_pair_residuals.png),
 [loop closure](docs/images/loop_closure.png), [sensitivity](docs/images/sensitivity.png) and
 [uncertainty maps](docs/images/sigma_seasonal_r2_maps.png).

@@ -144,6 +144,51 @@ def velocity_map(cfg, fm, maps, ref_key, out):
     plt.close(fig)
 
 
+def velocity_gap_map(cfg, fm, maps, n_gap, ref_key, out):
+    """Vertical velocity of the pixels without network gaps; gap pixels hatched, not coloured.
+
+    Gap pixels carry a free offset per gap and dominate the extreme tails of the map
+    (`v_vert_tail` in results/runs/primary_fit.json), so this is the map to read
+    extremes from.
+    """
+    w, s, e, n = cfg.bbox
+    has_v = np.isfinite(maps["v_vert"])
+    gap = has_v & (n_gap > 0)
+    fig, ax = plt.subplots(figsize=(7.4, 6.2), constrained_layout=True)
+    _map_axes(ax, cfg, fm)
+    norm = TwoSlopeNorm(vmin=-350, vcenter=0, vmax=50)
+    im = _overlay(
+        ax, cfg, fm, np.where(gap, np.nan, maps["v_vert"]), cmap=CMAP_DIV, norm=norm, alpha=0.95
+    )
+    lon, lat = maps["lon"], maps["lat"]
+    with plt.rc_context({"hatch.color": "#303030", "hatch.linewidth": 0.6}):
+        ax.contourf(lon, lat, gap.astype(float), levels=[0.5, 1.5], colors="none", hatches=["////"])
+    ax.add_patch(
+        plt.Rectangle(
+            (0, 0),
+            0,
+            0,
+            fc="white",
+            ec="#303030",
+            hatch="////",
+            lw=0.6,
+            label="pixel with network gaps",
+        )
+    )
+    ax.set_xlim(w, e)
+    ax.set_ylim(s, n)
+    _mark_sites(ax, cfg, ref_key, labels=True)
+    ax.legend(loc="lower left", fontsize=8, framealpha=0.9)
+    cb = fig.colorbar(im, ax=ax, shrink=0.85, extend="both")
+    cb.set_label("Vertical velocity, approx. [mm/yr]")
+    ax.set_title(
+        f"Vertical velocity, pixels without network gaps ({int((has_v & ~gap).sum()):,})\n"
+        f"hatched: {int(gap.sum()):,} pixels ({gap.sum() / has_v.sum():.0%}) whose own network has gaps"
+    )
+    fig.savefig(out)
+    plt.close(fig)
+
+
 def uncertainty_maps(cfg, fm, maps, ref_key, out):
     fig, axes = plt.subplots(2, 2, figsize=(11.5, 10), constrained_layout=True)
     ratio_norm = TwoSlopeNorm(vmin=0.5, vcenter=1.0, vmax=2.0)
@@ -522,6 +567,7 @@ def make_all(cfg: Config) -> None:
     ts = np.load(cfg.data_dir / "runs" / "primary" / "timeseries.npz")
     ref = cfg.primary_reference
     velocity_map(cfg, fm, maps, ref, cfg.figures_dir / "velocity_map.png")
+    velocity_gap_map(cfg, fm, maps, ts["n_gap"], ref, cfg.figures_dir / "velocity_map_gaps.png")
     uncertainty_maps(cfg, fm, maps, ref, cfg.figures_dir / "sigma_seasonal_r2_maps.png")
     point_series(cfg, cfg.figures_dir / "point_timeseries.png")
     histogram(cfg, maps, cfg.figures_dir / "velocity_histogram.png")
