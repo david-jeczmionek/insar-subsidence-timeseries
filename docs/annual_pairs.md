@@ -48,8 +48,23 @@ velocities by 2.5 mm/yr (95th pct.) and the named points by less than
 1 mm/yr (`no_6day` in the sensitivity table). (3) The median loop closure is
 within +/-0.07 rad (0.3 mm) in every loop class from 12 to 42 days. That is
 small per loop, but such closures add up along the 60 or so 6-day steps of
-a year (0.02 rad per step would be about 5 mm), so it does not exclude a
-bias of a few mm/yr. In the velocity map the coherent pixels lie mostly in
+a year (0.02 rad per step would be about 5 mm). (4) To put a number on it,
+a phase bias per pair span (6 to 48 days) was fitted to the mean closures of
+all 249 loops and pushed, as if every interferogram carried it, through the
+same inversion and trajectory fit as the data (`results/phase_bias.json`,
+`make phase-bias`, `insar_ts/phase_bias.py`). At a pixel without network gaps
+it adds +2.4 mm/yr LOS (+3.4 mm/yr vertical) if the 48-day pairs are taken as
+unbiased, as in the fading-signal picture, and +1.5 mm/yr LOS (+2.1 vertical)
+for the smallest bias that fits; positive means the bias would make subsidence
+read slower. The formal sigmas, 2.2 and 1.1 mm/yr, treat the loops as
+independent and are a lower bound, so neither value is clearly different from
+zero. The fit removes little of the closure scatter (RMS 0.116 to 0.112 rad).
+The sign and size match (1), which was measured on the fast pixels only. What
+loop closures cannot see at all is a bias that grows in proportion to the pair
+span: it closes to zero in every loop but adds straight to the velocity (0.01
+rad per 6 days of span would be 2.7 mm/yr). So the closures limit the part of
+the bias that varies with span to a few mm/yr; they do not limit the rest. In
+the velocity map the coherent pixels lie mostly in
 the built-up city, while the farmland, lake-bed and forest are largely
 masked ([Limitations](../README.md#limitations)), so these medians say little about vegetated
 pixels, which Maghsoudi et al. (2022) found more biased.

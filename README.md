@@ -88,8 +88,10 @@ steadily, the historic centre more slowly, and Sierra de Guadalupe shows only a 
 - **1-year pairs and phase bias.** One fringe is 27.7 mm of LOS motion; at -190 mm/yr a 1-year pair spans about 7,
   and against the short-pair prediction only 18 % of the pixels faster than 150 mm/yr LOS round to 0 fringes (96 %
   of stable pixels do). Including these pairs moves Nezahualcoyotl from -305 to -271 mm/yr, so they are left out.
-  The short pairs may instead under-read fast subsidence by about 2 mm/yr LOS; this does not exclude a bias of a
-  few mm/yr, and vegetated pixels are not covered ([details](docs/annual_pairs.md)).
+  The short pairs may instead under-read fast subsidence by about 2 mm/yr LOS. A bias per pair span fitted to the
+  249 loop closures adds +1.5 to +2.4 mm/yr LOS at a pixel without gaps (formal sigma 1.1-2.2, `results/phase_bias.json`),
+  but closures cannot see a bias that grows in proportion to the span, and vegetated pixels are not covered
+  ([details](docs/annual_pairs.md)).
 - **Seasonal terms and the stable hill.** Above about 2400 m the seasonal amplitude is mostly stratified atmosphere
   (about 2 mm with GACOS), and it depends on the reference window, so only differences between nearby places are
   meaningful. Sierra de Guadalupe, which is not the reference, moves -6 +/- 6.5 mm/yr vertical (95 %).
@@ -199,6 +201,7 @@ connection. It is resumable: rerun `make fetch` after an interruption. On cached
 | Sensitivity table (`results/sensitivity.csv`, `runs/*.json`) | `make sensitivity` | about 90 s per short-pair run; `with_annual` and `gacos_on` take longer | cached crops |
 | Validation numbers (`results/validation.json`, 1-year-pair check, loop closure) | `make validate` | a few minutes | cached crops |
 | GeoTIFFs (COG, EPSG:4326) of `v_los`, `v_vert`, both sigmas, `n_gap` and `mask` in `runs/primary/geotiff/` of the data folder | `make export` | seconds | `make process fit` |
+| Phase-bias experiment (`results/phase_bias.json`) | `make phase-bias` | seconds | `make process fit` |
 | All figures in `docs/images/` | `make figures` | a few minutes | cached crops |
 
 On cached crops `make process fit sensitivity validate figures` reproduced `results/` and `docs/images/` byte for byte
@@ -226,6 +229,7 @@ insar_ts/
   model.py                linear + seasonal WLS with offsets across gaps, formal and calibrated bootstrap sigma
   pipeline.py             fetch / process / fit stages, network variants
   analysis.py             sensitivity runs, network summary, 1-year-pair cycle check, published rates
+  phase_bias.py           velocity effect of a span-dependent phase bias fitted to the loop closures
   export.py               cloud-optimised GeoTIFF export (velocity, sigma, n_gap, mask)
   plotting.py             figures
   synthetic.py            synthetic interferogram stacks for tests
