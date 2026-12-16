@@ -67,7 +67,9 @@ LiCSBAS or MintPy code is used. Where the approach follows LiCSBAS
    interval that none of their valid pairs spans, with a median of 48 days
    bridged in that way (36 days in the fast pixels). A bridged increment is
    not data, so the set of uncovered intervals is saved per pixel
-   (`uncovered` in `timeseries.npz`) and the trajectory fit gives each one a
+   (`uncovered` in `timeseries.npz`, written to the data folder,
+   `$INSAR_TS_DATA/078A_07049_131313/runs/<run>/`, not committed) and the
+   trajectory fit gives each one a
    free offset (step 9). Pixels with the same pattern of valid
    interferograms share one normal matrix, so the solve is done once per
    pattern.
