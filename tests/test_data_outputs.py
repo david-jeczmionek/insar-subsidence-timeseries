@@ -32,3 +32,20 @@ def test_points_table_matches_run_json():
     fit = json.loads((REPO / "results" / "runs" / "primary_fit.json").read_text())
     for k, r in rows.items():
         assert float(r["v_los"]) == fit["points"][k]["v_los"]
+
+
+GEOTIFF = CFG.data_dir / "runs" / "primary" / "geotiff"
+
+
+@pytest.mark.skipif(not (GEOTIFF / "v_vert.tif").exists(), reason="run `make export` first")
+def test_exported_geotiffs_match_the_run():
+    rasterio = pytest.importorskip("rasterio")
+    maps = np.load(CFG.data_dir / "runs" / "primary" / "maps.npz")
+    with rasterio.open(GEOTIFF / "v_vert.tif") as src:
+        assert src.crs.to_epsg() == 4326
+        np.testing.assert_array_equal(src.read(1), maps["v_vert"])
+        lon, lat = src.xy(0, 0)  # centre of the first pixel, as in the run's own grid
+        assert lon == pytest.approx(maps["lon"][0], abs=1e-9)
+        assert lat == pytest.approx(maps["lat"][0], abs=1e-9)
+    with rasterio.open(GEOTIFF / "mask.tif") as src:
+        assert int((src.read(1) == 1).sum()) == int(np.isfinite(maps["v_los"]).sum())

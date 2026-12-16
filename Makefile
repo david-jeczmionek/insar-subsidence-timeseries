@@ -5,12 +5,12 @@ PY ?= .venv/bin/python
 CONFIG ?= config/mexico_city.toml
 export OMP_NUM_THREADS ?= 3
 
-.PHONY: help all venv fetch process fit sensitivity validate figures test test-data lint format
+.PHONY: help all venv fetch process fit sensitivity validate export figures test test-data lint format
 
 help:  ## list targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
-all: fetch process fit sensitivity validate figures  ## full reproduction (about 1.1 GB download)
+all: fetch process fit sensitivity validate export figures  ## full reproduction (about 1.1 GB download)
 
 venv:  ## create .venv with the pinned dependencies
 	$(PYTHON) -m venv .venv
@@ -30,6 +30,9 @@ sensitivity:  ## sensitivity runs
 
 validate:  ## validation numbers
 	$(PY) -m insar_ts validate --config $(CONFIG)
+
+export:  ## cloud-optimised GeoTIFFs of velocity, sigma, n_gap and mask (into the data folder)
+	$(PY) -m insar_ts export --config $(CONFIG)
 
 figures:  ## regenerate docs/images
 	$(PY) -m insar_ts figures --config $(CONFIG)

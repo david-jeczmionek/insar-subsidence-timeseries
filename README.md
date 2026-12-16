@@ -198,6 +198,7 @@ connection. It is resumable: rerun `make fetch` after an interruption. On cached
 | Named-point table, velocity map, AOI table (`results/points.csv`, `runs/primary_fit.json`) | `make process fit` | about 90 s | cached crops |
 | Sensitivity table (`results/sensitivity.csv`, `runs/*.json`) | `make sensitivity` | about 90 s per short-pair run; `with_annual` and `gacos_on` take longer | cached crops |
 | Validation numbers (`results/validation.json`, 1-year-pair check, loop closure) | `make validate` | a few minutes | cached crops |
+| GeoTIFFs (COG, EPSG:4326) of `v_los`, `v_vert`, both sigmas, `n_gap` and `mask` in `runs/primary/geotiff/` of the data folder | `make export` | seconds | `make process fit` |
 | All figures in `docs/images/` | `make figures` | a few minutes | cached crops |
 
 On cached crops `make process fit sensitivity validate figures` reproduced `results/` and `docs/images/` byte for byte
@@ -225,6 +226,7 @@ insar_ts/
   model.py                linear + seasonal WLS with offsets across gaps, formal and calibrated bootstrap sigma
   pipeline.py             fetch / process / fit stages, network variants
   analysis.py             sensitivity runs, network summary, 1-year-pair cycle check, published rates
+  export.py               cloud-optimised GeoTIFF export (velocity, sigma, n_gap, mask)
   plotting.py             figures
   synthetic.py            synthetic interferogram stacks for tests
 tests/                    pytest suite (synthetic stacks; `-m data` tests need the download)

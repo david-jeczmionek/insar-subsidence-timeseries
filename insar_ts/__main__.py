@@ -13,7 +13,7 @@ from . import config as config_mod  # noqa: E402
 from . import pipeline  # noqa: E402
 from .analysis import sensitivity, validate  # noqa: E402
 
-STAGES = ["fetch", "process", "fit", "sensitivity", "validate", "figures", "all"]
+STAGES = ["fetch", "process", "fit", "sensitivity", "validate", "export", "figures", "all"]
 
 
 def primary_spec(cfg) -> pipeline.RunSpec:
@@ -53,6 +53,10 @@ def main(argv: list[str] | None = None) -> None:
             sensitivity(cfg, primary_spec(cfg))
         elif st == "validate":
             validate(cfg, primary_spec(cfg))
+        elif st == "export":
+            from .export import export_run
+
+            export_run(cfg, primary_spec(cfg).name)
         elif st == "figures":
             from .plotting import make_all
 
