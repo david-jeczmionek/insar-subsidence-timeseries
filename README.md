@@ -246,8 +246,9 @@ requirements-lock.txt     package versions that produced results/ (pip constrain
   without GACOS while the delay crops were still arriving. `make all` with the end date set to 2021-12-31 runs the
   longer period.
 - **Short pairs only.** No pair is longer than 48 days. Short multilooked pairs can carry a phase bias that
-  accumulates in the long-term rate; the checks here put it at a few mm/yr LOS at most for the median pixel, not
-  covering every land cover. No bias correction is applied. 10 epochs that have only 1-year pairs are not used.
+  accumulates in the long-term rate; the checks here put the part that loop closures and the 1-year pairs can see
+  at a few mm/yr LOS for the median pixel, not covering every land cover. A bias proportional to the pair span is
+  invisible to loop closures. No bias correction is applied. 10 epochs that have only 1-year pairs are not used.
 - **Gaps in a pixel's network.** 13 % of the pixels, including the airport point, have intervals no valid pair
   spans (median 48 days in total); each such interval gets a free offset, so their velocity rests on the connected
   pieces of the series. The median formal sigma (LOS) is 2.2 mm/yr without gaps, 3.5 with one, 4.1 with 2-3, 7.8
