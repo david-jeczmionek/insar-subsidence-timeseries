@@ -21,7 +21,7 @@ In short (vertical rates assume no horizontal motion):
   error loop closure cannot see. The long-term rate therefore rests on chains of short pairs, which can carry a
   phase bias of a few mm/yr ([docs/annual_pairs.md](docs/annual_pairs.md)).
 - The extreme tail of the map is mostly noise from pixels with gaps in their own network; without them the 0.1 %
-  quantile is -334 instead of -351 mm/yr.
+  quantile is -334 instead of -351 mm/yr, and the fastest pixel -432 mm/yr.
 
 | Named point (median of pixels within 250 m) | v_LOS [mm/yr] | sigma LOS, formal / bootstrap [mm/yr] | v_vertical approx. [mm/yr] | seasonal amplitude LOS [mm] | R^2 |
 |---|---|---|---|---|---|
@@ -83,8 +83,8 @@ steadily, the historic centre more slowly, and Sierra de Guadalupe shows only a 
   from horizontal motion ([details](docs/published_comparison.md)).
 - **The extreme tail is mostly gap pixels.** Of the 154 pixels at or beyond the 0.1 % quantile, 69.5 % have gaps in
   their own network, against 13 % of all pixels. Every one of the 1,114 pixels faster than +20 mm/yr (uplift, up to
-  +141 mm/yr) is a gap pixel; without gap pixels the largest value is +9.8 mm/yr (`v_vert_tail` in
-  `results/runs/primary_fit.json`). The histogram below shows all pixels, so quote the no-gap values for extremes.
+  +141 mm/yr) is a gap pixel; without gap pixels the map runs from -432 to +9.8 mm/yr (`v_vert_tail` in
+  `results/runs/primary_fit.json`), so a few no-gap pixels are still well beyond the 0.1 % quantile. The histogram below shows all pixels, so quote the no-gap values for extremes.
 - **1-year pairs and phase bias.** One fringe is 27.7 mm of LOS motion; at -190 mm/yr a 1-year pair spans about 7,
   and against the short-pair prediction only 18 % of the pixels faster than 150 mm/yr LOS round to 0 fringes (96 %
   of stable pixels do). Including these pairs moves Nezahualcoyotl from -305 to -271 mm/yr, so they are left out.
