@@ -5,10 +5,10 @@ PY ?= .venv/bin/python
 CONFIG ?= config/mexico_city.toml
 export OMP_NUM_THREADS ?= 3
 
-.PHONY: help all venv fetch process fit sensitivity validate figures test lint format
+.PHONY: help all venv fetch process fit sensitivity validate figures test test-data lint format
 
 help:  ## list targets
-	@grep -hE '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
 all: fetch process fit sensitivity validate figures  ## full reproduction (about 1.1 GB download)
 
@@ -34,8 +34,11 @@ validate:  ## validation numbers
 figures:  ## regenerate docs/images
 	$(PY) -m insar_ts figures --config $(CONFIG)
 
-test:  ## run the synthetic-stack tests
-	$(PY) -m pytest -q
+test:  ## synthetic-stack and committed-result tests, no data needed (what CI runs)
+	$(PY) -m pytest -q -m "not data"
+
+test-data:  ## the tests that check the run outputs in the data folder (after make all)
+	$(PY) -m pytest -q -m data
 
 lint:  ## ruff check and format check
 	$(PY) -m ruff check insar_ts tests

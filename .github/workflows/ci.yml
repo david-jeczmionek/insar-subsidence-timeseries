@@ -17,8 +17,8 @@ jobs:
             pyproject.toml
             requirements-lock.txt
       - name: Install
-        run: pip install -c requirements-lock.txt -e ".[dev]"
+        run: pip install -c requirements-lock.txt -e ".[data,dev]"
       - name: Lint
         run: make lint PY=python
-      - name: Test (synthetic stacks only)
-        run: pytest -q -m "not data"
+      - name: Test (synthetic stacks and committed results, no data)
+        run: make test PY=python

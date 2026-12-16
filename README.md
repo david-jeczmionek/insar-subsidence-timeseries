@@ -175,13 +175,13 @@ No Docker, GPU, account or token. Tested on macOS (Apple M3 Pro, arm64) and in C
 git clone https://github.com/david-jeczmionek/insar-subsidence-timeseries.git
 cd insar-subsidence-timeseries
 make venv PYTHON=python3.11   # venv in .venv with the pinned numpy, matplotlib, rasterio, pytest, ruff
-make test                     # 56 tests (synthetic stacks, committed results), no download, a few seconds
+make test                     # synthetic stacks and committed results, no download, a few seconds (what CI runs)
 make lint                     # ruff check and format check
 make all                      # fetch -> process -> fit -> sensitivity -> validate -> figures
 ```
 
-`make venv` installs the versions in `requirements-lock.txt` (CI uses the same file). CI runs `make test`'s tests
-without the two marked `data`, which check the run outputs; without the downloaded crops one of them is skipped.
+`make venv` installs the versions in `requirements-lock.txt`; CI installs the same versions and runs `make test`.
+`make test-data` runs the tests marked `data`, which check the run outputs in the data folder after `make all`.
 `make all` reads about 1.1 GB of
 compressed TIFF blocks (`results/download_summary.json`) from the public LiCSAR server and stores 0.34 GB of AOI crops
 plus about 0.38 GB of per-run arrays in `~/data/insar-subsidence-timeseries/` (override with `INSAR_TS_DATA`). The
