@@ -24,8 +24,8 @@
     "max_mm_yr": 141.4,
     "max_no_gap_pixels_mm_yr": 9.8
   },
-  "area_km2_v_vert_below_-100": 373.9,
-  "area_km2_v_vert_below_-200": 159.2,
+  "area_km2_v_vert_below_-100": 374.6,
+  "area_km2_v_vert_below_-200": 159.4,
   "sigma_formal_median": 2.24,
   "sigma_boot_median": 2.09,
   "sigma_boot_raw_median": 1.81,

@@ -87,6 +87,7 @@ def fit_run(cfg: Config, spec: RunSpec, save_points: bool = False) -> dict:
     gapped = good & (n_gap > 0)
     v = maps["v_los"][good]
     vv = maps["v_vert"][good]
+    cell_km2 = np.repeat(_pixel_area_km2(fm["transform"], lat), W)[good]
     sf, sb = maps["v_los_sigma_formal"], maps["v_los_sigma_boot"]
     # what the formal sigma would be if the line-bridged epochs counted as data (the fit without gap offsets)
     bridged = fit_wls(t, D[:, gapped], w, step)
@@ -104,8 +105,8 @@ def fit_run(cfg: Config, spec: RunSpec, save_points: bool = False) -> dict:
         "v_vert_mm_yr_p0.1": _round(np.percentile(vv, 0.1), 1),
         "v_vert_mm_yr_min": _round(vv.min(), 1),
         "v_vert_tail": _vertical_tail(vv, n_gap[good]),
-        "area_km2_v_vert_below_-100": _round(np.sum(vv < -100) * _pixel_area_km2(lat), 1),
-        "area_km2_v_vert_below_-200": _round(np.sum(vv < -200) * _pixel_area_km2(lat), 1),
+        "area_km2_v_vert_below_-100": _round(cell_km2[vv < -100].sum(), 1),
+        "area_km2_v_vert_below_-200": _round(cell_km2[vv < -200].sum(), 1),
         "sigma_formal_median": _round(np.median(sf[good]), 2),
         "sigma_boot_median": _round(np.median(sb[good]), 2),
         "sigma_boot_raw_median": _round(np.median(maps["v_los_sigma_boot_raw"][good]), 2),
@@ -245,8 +246,24 @@ def _vertical_tail(vv: np.ndarray, n_gap: np.ndarray) -> dict:
     }
 
 
-def _pixel_area_km2(lat: np.ndarray) -> float:
-    return (0.001 * 111.32 * np.cos(np.radians(np.mean(lat)))) * (0.001 * 110.54)
+_WGS84_A = 6_378_137.0
+_WGS84_E2 = (1 / 298.257223563) * (2 - 1 / 298.257223563)
+
+
+def _pixel_area_km2(transform: list[float], lat: np.ndarray) -> np.ndarray:
+    """Area of one grid cell in each row [km2] on the WGS84 ellipsoid, for row-centre latitudes ``lat``.
+
+    A cell of dphi by dlambda (the transform's pixel size) at latitude phi has area
+    M N cos(phi) dphi dlambda, with M and N the meridional and prime-vertical radii of
+    curvature; for 0.001-degree cells this matches the closed-form ellipsoidal area to
+    about 1e-10.
+    """
+    a, _, _, _, e, _ = transform
+    phi = np.radians(np.asarray(lat, dtype=np.float64))
+    w = 1.0 - _WGS84_E2 * np.sin(phi) ** 2
+    m = _WGS84_A * (1.0 - _WGS84_E2) / w**1.5
+    n = _WGS84_A / np.sqrt(w)
+    return m * n * np.cos(phi) * np.radians(abs(e)) * np.radians(abs(a)) / 1e6
 
 
 def _rates_by_year(t, y, w, step, t_ref, gap_times, kink: float = 2020.0) -> dict:

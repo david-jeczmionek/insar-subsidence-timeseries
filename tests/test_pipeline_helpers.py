@@ -55,6 +55,41 @@ def test_rates_by_year_recovers_two_rates():
     assert abs(r["v_los_second_year_mm_yr"] + 200) < 3
 
 
+def _quadrangle_km2(lat0, lat1, dlon_deg):
+    """Closed-form area of a WGS84 quadrangle between two parallels (authalic formula)."""
+    a, f = 6_378_137.0, 1 / 298.257223563
+    e2 = f * (2 - f)
+    e = np.sqrt(e2)
+
+    def g(p):
+        s = np.sin(np.radians(p))
+        return s / (1 - e2 * s**2) + np.log((1 + e * s) / (1 - e * s)) / (2 * e)
+
+    return a**2 * (1 - e2) / 2 * np.radians(dlon_deg) * abs(g(lat1) - g(lat0)) / 1e6
+
+
+def test_pixel_area_follows_latitude_on_the_wgs84_ellipsoid():
+    from insar_ts.pipeline import _pixel_area_km2
+
+    # a 1 x 1 degree box (19-20 N) in 0.01-degree cells adds up to the closed-form area
+    transform = [0.01, 0.0, -99.5, 0.0, -0.01, 20.0]
+    lon, lat = grid_coords(transform, (100, 100))
+    rows = _pixel_area_km2(transform, lat)
+    assert rows.shape == (100,)
+    assert rows.sum() * 100 == pytest.approx(_quadrangle_km2(19.0, 20.0, 1.0), rel=1e-8)
+    # each row matches its own quadrangle, and cells shrink towards the pole
+    assert rows[0] == pytest.approx(_quadrangle_km2(19.99, 20.0, 0.01), rel=1e-8)
+    assert np.all(np.diff(rows) > 0)
+    # the pixel size comes from the transform, not from a fixed 0.001 degrees
+    small = [0.001, 0.0, -99.3, 0.0, -0.001, 19.65]
+    big = [0.002, 0.0, -99.3, 0.0, -0.002, 19.65]
+    assert _pixel_area_km2(big, [19.4])[0] == pytest.approx(4 * _pixel_area_km2(small, [19.4])[0])
+    # the earlier constant degree lengths (110.54 km per degree of latitude, the equator's)
+    # made a cell at 19.4 N 0.1-0.3 % too small
+    constant = (0.001 * 111.32 * np.cos(np.radians(19.4))) * (0.001 * 110.54)
+    assert 1.001 < _pixel_area_km2(small, [19.4])[0] / constant < 1.003
+
+
 DAYS = [date(2019, 1, 1) + timedelta(days=6 * k) for k in range(6)]
 ALL_PAIRS = [f"{a:%Y%m%d}_{b:%Y%m%d}" for i, a in enumerate(DAYS) for b in DAYS[i + 1 :]]
 RULES = dict(

@@ -9,7 +9,7 @@ unwrapping errors. Each pixel's series is then fitted with a linear + seasonal m
 block-bootstrap uncertainties.
 
 Subsidence is fastest in the eastern lake-bed plain: about -305 mm/yr vertical at Nezahualcoyotl and -264 mm/yr
-at the airport, and 374 km2 sink faster than 100 mm/yr. The historic centre reads -89 mm/yr.
+at the airport, and 375 km2 sink faster than 100 mm/yr. The historic centre reads -89 mm/yr.
 
 | Named point (median of pixels within 250 m) | v_LOS [mm/yr] | sigma LOS, formal / bootstrap [mm/yr] | v_vertical approx. [mm/yr] | seasonal amplitude LOS [mm] | R^2 |
 |---|---|---|---|---|---|
@@ -39,7 +39,7 @@ Caveats, each with its detail in docs/:
 | Pixels with a time series | 153,099 of 201,423 in the frame footprint (76 %) |
 | Vertical velocity, 0.1 % / 1 % quantile | -351 / -307 mm/yr |
 | Same, pixels without gaps in their network only | -334 / -305 mm/yr |
-| Area sinking faster than 100 / 200 mm/yr (vertical) | 374 / 159 km2 |
+| Area sinking faster than 100 / 200 mm/yr (vertical, WGS84 cell areas) | 375 / 159 km2 |
 | Median velocity sigma, formal / block bootstrap (LOS) | 2.2 / 2.1 mm/yr |
 | Largest systematic effect found (1-year pairs added, 95th pct. of change) | 34 mm/yr |
 
