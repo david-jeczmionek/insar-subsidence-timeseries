@@ -8,20 +8,8 @@ interferograms of 6-48 days (98 epochs, ascending track 78) are inverted per pix
 unwrapping errors. Each pixel's series is then fitted with a linear + seasonal model, with formal and calibrated
 block-bootstrap uncertainties.
 
-In short (vertical rates assume no horizontal motion):
-
-- Subsidence is fastest in the eastern lake-bed plain: -305 mm/yr at Nezahualcoyotl and -264 mm/yr at the airport;
-  374 km2 sink faster than 100 mm/yr.
-- The historic centre reads -89 mm/yr, close to the "up to -88 mm/yr" Cigna & Tapete (2021) report for the
-  Cathedral in 2014-2020, though the two are not the same quantity. Peaks in Nezahualcoyotl and Iztapalapa are 7 and
-  14 cm/yr less negative than theirs. Horizontal motion of the size they report, which one viewing geometry cannot
-  separate, could explain the Nezahualcoyotl gap but only about a third of the Iztapalapa one, whose cause was not
-  found ([docs/published_comparison.md](docs/published_comparison.md)).
-- Interferograms of about one year were left out: in the fastest area they are one or two whole fringes short, an
-  error loop closure cannot see. The long-term rate therefore rests on chains of short pairs, which can carry a
-  phase bias of a few mm/yr ([docs/annual_pairs.md](docs/annual_pairs.md)).
-- The extreme tail of the map is mostly noise from pixels with gaps in their own network; without them the 0.1 %
-  quantile is -334 instead of -351 mm/yr, and the fastest pixel -432 mm/yr.
+Subsidence is fastest in the eastern lake-bed plain: about -305 mm/yr vertical at Nezahualcoyotl and -264 mm/yr
+at the airport, and 374 km2 sink faster than 100 mm/yr. The historic centre reads -89 mm/yr.
 
 | Named point (median of pixels within 250 m) | v_LOS [mm/yr] | sigma LOS, formal / bootstrap [mm/yr] | v_vertical approx. [mm/yr] | seasonal amplitude LOS [mm] | R^2 |
 |---|---|---|---|---|---|
@@ -30,12 +18,21 @@ In short (vertical rates assume no horizontal motion):
 | Historic centre (Cathedral) | -63.3 | 1.6 / 1.6 | -89 | 7.8 | 0.95 |
 | Sierra de Guadalupe (hills, stability check) | -4.3 | 2.4 / 1.7 | -6 | 15.3 | 0.36 |
 
-All 15 airport pixels have gaps in their own network, and its series is fitted with 6 free offsets, so its rate
-rests on the connected pieces of the series
-([docs/validation.md](docs/validation.md#checks-on-the-named-points-and-the-map)).
-The seasonal column depends on the reference window: with the western-hills reference the AOI median amplitude falls
-from 7.8 to 3.8 mm and Nezahualcoyotl from 7.1 to 2.9 mm (`results/runs/ref_lomas_fit.json`), so read it as
-"relative to the Pedregal lava field", not as an absolute seasonal signal.
+Caveats, each with its detail in docs/:
+
+- Vertical rates assume no horizontal motion, which one viewing geometry cannot separate
+  ([published comparison](docs/published_comparison.md)).
+- Interferograms of about one year were left out: in the fastest area they are one or two whole fringes short. The
+  long-term rate rests on chains of short pairs, which can carry a phase bias of a few mm/yr
+  ([docs/annual_pairs.md](docs/annual_pairs.md)).
+- The extreme tail of the map is mostly noise from pixels with gaps in their own network; without them the 0.1 %
+  quantile is -334 instead of -351 mm/yr and the fastest pixel -432 mm/yr. All 15 airport pixels have such gaps
+  ([checks on the named points](docs/validation.md#checks-on-the-named-points-and-the-map)).
+- The seasonal column is relative to the Pedregal reference, not an absolute seasonal signal
+  ([checks on the named points](docs/validation.md#checks-on-the-named-points-and-the-map)).
+- Against Cigna & Tapete (2021), the centre is close to their "up to -88 mm/yr" at the Cathedral in 2014-2020,
+  though the two are not the same quantity; the Nezahualcoyotl and Iztapalapa peaks here are 7 and 14 cm/yr less
+  negative, and only part of that is explained ([published comparison](docs/published_comparison.md)).
 
 | Whole AOI (99.30-98.85 W, 19.20-19.65 N) | value |
 |---|---|

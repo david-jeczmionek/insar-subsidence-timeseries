@@ -78,6 +78,10 @@ are in `results/validation.json`, `results/sensitivity.csv` and
 
 ## Checks on the named points and the map
 
+- *Seasonal amplitude and the reference.* The seasonal column of the named-point table depends on the
+  reference window: with the western-hills reference the AOI median amplitude falls from 7.8 to 3.8 mm and
+  Nezahualcoyotl from 7.1 to 2.9 mm (`results/runs/ref_lomas_fit.json`), so read it as relative to the Pedregal
+  lava field, not as an absolute seasonal signal.
 - *Nezahualcoyotl curvature.* An added quadratic term is significant only at
   Nezahualcoyotl: -21 +/- 6 mm/yr^2 (formal, 3.2 sigma), so its linear rate is
   a two-year average. Fitting separate rates for 2019 and 2020 (a continuous
