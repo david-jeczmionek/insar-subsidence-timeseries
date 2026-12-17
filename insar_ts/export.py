@@ -111,7 +111,7 @@ def export_maps(
 
 def export_run(cfg, run: str = "primary", out_dir: Path | None = None) -> list[Path]:
     """Export one processed and fitted run (default: data_dir/runs/<run>/geotiff/)."""
-    from .pipeline import load_frame_meta
+    from .common import load_frame_meta
 
     rdir = cfg.data_dir / "runs" / run
     maps = dict(np.load(rdir / "maps.npz"))

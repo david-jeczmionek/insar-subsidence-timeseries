@@ -153,7 +153,7 @@ def phase_bias_experiment(
 
 def run(cfg, run_name: str = "primary") -> dict:
     """Phase-bias experiment for one processed run; writes results/phase_bias.json."""
-    from .pipeline import _write_json, load_frame_meta
+    from .common import _write_json, load_frame_meta
 
     rdir = cfg.data_dir / "runs" / run_name
     z = np.load(rdir / "timeseries.npz")

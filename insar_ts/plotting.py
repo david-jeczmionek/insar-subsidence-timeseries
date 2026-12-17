@@ -13,10 +13,10 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.colors import LightSource, LinearSegmentedColormap, TwoSlopeNorm  # noqa: E402
 
+from .common import load_frame_meta  # noqa: E402
 from .config import Config  # noqa: E402
 from .licsar import parse_baselines  # noqa: E402
 from .network import parse_pair  # noqa: E402
-from .pipeline import load_frame_meta  # noqa: E402
 
 BLUE = "#257de0"
 ORANGE = "#f47230"

@@ -230,8 +230,14 @@ insar_ts/
   loops.py                loop closure statistics and pixel-wise nulling
   inversion.py            NSBAS inversion, solved per validity pattern
   model.py                linear + seasonal WLS with offsets across gaps, formal and calibrated bootstrap sigma
-  pipeline.py             fetch / process / fit stages, network variants
-  analysis.py             sensitivity runs, network summary, 1-year-pair cycle check, published rates
+  common.py               JSON output, rounding, crop grid, site masks
+  stage_fetch.py          fetch stage: crops, coverage checks, pair selection
+  runs.py                 run specifications (network variant, reference, corrections), stack loading
+  stage_process.py        process stage: loop closure and SBAS inversion per run
+  stage_fit.py            fit stage: trajectory model, maps, AOI summary, point series
+  sensitivity.py          sensitivity runs, one changed choice each
+  validation.py           network summary, 1-year-pair cycle check, GACOS and stripe checks, published rates
+  pipeline.py, analysis.py  re-export the stage modules under their earlier names
   phase_bias.py           velocity effect of a span-dependent phase bias fitted to the loop closures
   export.py               cloud-optimised GeoTIFF export (velocity, sigma, n_gap, mask)
   plotting.py             figures

@@ -22,7 +22,7 @@ LiCSBAS or MintPy code is used. Where the approach follows LiCSBAS
    1-year-pair cycle check ([annual_pairs.md](annual_pairs.md)). Pairs whose AOI is less than 80 % unwrapped (partial
    acquisitions) are rejected (28 pairs) and the selection is repeated without
    them, so replacements are picked up (`insar_ts/network.py`,
-   `pipeline.fetch`). The primary network (`[network] primary = "short_only"`
+   `stage_fetch.fetch`). The primary network (`[network] primary = "short_only"`
    in the config) has 272 pairs (270 after loop closure, step 6) and 98 epochs
    from 2019-01-06 to 2020-12-26: one connected component, every interval
    between consecutive epochs spanned by at least 3 pairs, no interval longer

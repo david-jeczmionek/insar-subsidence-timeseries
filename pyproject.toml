@@ -33,6 +33,9 @@ ignore = ["B905"]  # zip() without strict= is fine for equal-length arrays here
 
 [tool.ruff.lint.per-file-ignores]
 # Long prose docstrings and report strings whose text is written to results/ verbatim.
-"insar_ts/analysis.py" = ["E501"]
-"insar_ts/pipeline.py" = ["E501"]
 "insar_ts/plotting.py" = ["E501"]
+"insar_ts/sensitivity.py" = ["E501"]
+"insar_ts/stage_fetch.py" = ["E501"]
+"insar_ts/stage_fit.py" = ["E501"]
+"insar_ts/stage_process.py" = ["E501"]
+"insar_ts/validation.py" = ["E501"]
