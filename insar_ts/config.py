@@ -40,10 +40,11 @@ class Config:
 
     @property
     def mm_per_rad(self) -> float:
-        """Two-way phase to LOS displacement: d = -phase * lambda / (4 pi).
+        """Millimetres of LOS displacement per radian of two-way phase: lambda / (4 pi), positive.
 
-        Sign follows LiCSBAS: positive = towards the satellite (uplift), so
-        subsidence is negative.
+        The sign is applied where phase becomes displacement (stage_process:
+        ``disp = -phase * mm_per_rad``), following LiCSBAS: positive = towards the
+        satellite (uplift), so subsidence is negative.
         """
         import math
 

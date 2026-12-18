@@ -191,7 +191,7 @@ make all                      # fetch -> process -> fit -> sensitivity -> valida
 compressed TIFF blocks (`results/download_summary.json`) from the public LiCSAR server and stores 0.34 GB of AOI crops
 plus about 0.38 GB of per-run arrays in `~/data/insar-subsidence-timeseries/` (override with `INSAR_TS_DATA`). The
 download took more than an hour for the author and is the slow step, because the server delivers a few tens of kB/s per
-connection. It is resumable: rerun `make fetch` after an interruption. On cached crops the other stages rewrite
+connection (`make fetch` opens 4 in parallel). It is resumable: rerun `make fetch` after an interruption. On cached crops the other stages rewrite
 `results/` and `docs/images/`.
 
 ### Reproducing the results

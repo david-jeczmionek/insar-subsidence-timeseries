@@ -49,7 +49,8 @@ seed = 0
 [gacos]
 # LiCSAR publishes GACOS slant delays for this frame (epochs/*.sltd.geo.tif).
 # The primary run does not use them: on the day of processing the server
-# delivered ~150 kB/s and the 2.5 MB-per-epoch delay crops arrived too late.
+# delivered ~150 kB/s in total over fetch's 4 parallel connections (a few tens of
+# kB/s per connection) and the 2.5 MB-per-epoch delay crops arrived too late.
 # The GACOS-corrected run is part of the sensitivity test (run "gacos_on").
 use = false
 
